@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<div class="container page-header">
+  <div class="breadcrumb-trail"><a href="/">Home</a> / Wishlist</div>
+  <h1>Your wishlist</h1>
+</div>
+
+<div class="container pb-5">
+  <div class="row g-4">
+    <div class="col-lg-3"><%- include('../partials/account-sidebar', { active: 'wishlist' }) %></div>
+    <div class="col-lg-9">
+      <% if (!products.length) { %>
+        <div class="empty-state">
+          <i class="fa-regular fa-heart"></i>
+          <h5>Your wishlist is empty</h5>
+          <p>Save items you love for later.</p>
+          <a href="/products" class="btn btn-brand mt-2">Browse products</a>
+        </div>
+      <% } else { %>
+        <div class="product-grid">
+          <% products.forEach(function(p) { %>
+            <div class="product-card" style="position:relative;">
+              <a href="/products/<%= p.slug %>">
+                <div class="product-card-media"><img src="<%= (p.images||[])[0] || 'https://placehold.co/400x400?text=V' %>" onerror="this.src='https://placehold.co/400x400?text=V'" /></div>
+                <div class="product-card-body">
+                  <span class="product-brand"><%= p.brand %></span>
+                  <h3 class="product-name"><%= p.name %></h3>
+                  <span class="price-now"><%= currencySymbol %><%= money(p.discountPrice || p.price) %></span>
+                </div>
+              </a>
+              <div class="d-flex gap-2 p-2 pt-0">
+                <form action="/wishlist/move-to-cart/<%= p._id %>" method="POST" class="flex-fill"><button class="btn btn-brand btn-sm w-100" type="submit">Move to cart</button></form>
+                <form action="/wishlist/remove/<%= p._id %>" method="POST"><button class="btn btn-outline-brand btn-sm" type="submit"><i class="fa-solid fa-xmark"></i></button></form>
+              </div>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

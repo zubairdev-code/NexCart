@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<div class="container page-header">
+  <div class="breadcrumb-trail"><a href="/">Home</a> / <a href="/account/profile">Account</a> / Orders</div>
+  <h1>Your orders</h1>
+</div>
+
+<div class="container pb-5">
+  <div class="d-flex gap-2 mb-3 flex-wrap">
+    <a class="btn btn-sm <%= !status ? 'btn-brand' : 'btn-outline-brand' %>" href="/orders">All</a>
+    <% ['pending','processing','shipped','delivered','cancelled'].forEach(function(s) { %>
+      <a class="btn btn-sm <%= status === s ? 'btn-brand' : 'btn-outline-brand' %>" href="/orders?status=<%= s %>"><%= s %></a>
+    <% }); %>
+  </div>
+
+  <% if (!orders.length) { %>
+    <div class="empty-state">
+      <i class="fa-solid fa-box-open"></i>
+      <h5>No orders yet</h5>
+      <p>When you place an order, it'll show up here.</p>
+      <a href="/products" class="btn btn-brand mt-2">Start shopping</a>
+    </div>
+  <% } else { %>
+    <div class="dash-panel p-0">
+      <div class="table-scroll-wrap">
+<table class="table-clean">
+        <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <% orders.forEach(function(o) { %>
+            <tr>
+              <td class="order-number-cell" title="<%= o.orderNumber %>"><strong><%= o.orderNumber %></strong></td>
+              <td><%= new Date(o.createdAt).toLocaleDateString() %></td>
+              <td><%= o.items.length %> item<%= o.items.length===1?'':'s' %></td>
+              <td><%= currencySymbol %><%= money(o.total) %></td>
+              <td><span class="status-badge status-<%= o.status %>"><%= o.status.replace(/_/g,' ') %></span></td>
+              <td><a class="btn btn-outline-brand btn-sm" href="/orders/<%= o._id %>">View</a></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+</div>
+    </div>
+    <% var baseUrl = '/orders?' + (status ? 'status=' + status : ''); %>
+    <%- include('../partials/pagination', { page, totalPages, baseUrl }) %>
+  <% } %>
+</div>
+
+<%- include('../partials/footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

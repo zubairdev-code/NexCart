@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../../partials/dash-topbar') %>
+    <%- include('../../partials/flash') %>
+    <div class="dash-content">
+      <% if (errors && errors.length) { %>
+        <div class="alert-danger-soft mb-3"><% errors.forEach(function(e){ %><div><%= e.msg %></div><% }); %></div>
+      <% } %>
+
+      <form action="<%= product ? basePath + '/products/' + product._id + '?_method=PUT' : basePath + '/products' %>" method="POST" enctype="multipart/form-data">
+        <% if (!categories.length) { %>
+          <div class="alert-danger-soft mb-3">You need to create at least one <a href="<%= basePath %>/categories">category</a> before adding products.</div>
+        <% } %>
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="dash-panel">
+              <h5 class="mb-3">Basic information</h5>
+              <div class="mb-3"><label class="form-label">Product name</label><input class="form-control" name="name" value="<%= product ? product.name : '' %>" required /></div>
+              <div class="mb-3"><label class="form-label">Short description</label><input class="form-control" name="shortDescription" value="<%= product ? product.shortDescription : '' %>" /></div>
+              <div class="mb-3"><label class="form-label">Full description</label><textarea class="form-control" name="description" rows="5" required><%= product ? product.description : '' %></textarea></div>
+              <div class="row g-3">
+                <div class="col-md-4"><label class="form-label">Brand</label><input class="form-control" name="brand" value="<%= product ? product.brand : '' %>" /></div>
+                <div class="col-md-4"><label class="form-label">Category</label>
+                  <select class="form-select" name="category" required>
+                    <% categories.forEach(function(c) { %>
+                      <option value="<%= c._id %>" <%= product && String(product.category) === String(c._id) ? 'selected' : '' %>><%= c.name %></option>
+                    <% }); %>
+                  </select>
+                </div>
+                <div class="col-md-4"><label class="form-label">SKU</label><input class="form-control" name="sku" value="<%= product ? product.sku : '' %>" placeholder="Auto-generated if blank" /></div>
+              </div>
+            </div>
+
+            <div class="dash-panel">
+              <h5 class="mb-3">Pricing &amp; stock</h5>
+              <div class="row g-3">
+                <div class="col-md-4"><label class="form-label">Price ($)</label><input class="form-control" type="number" step="0.01" name="price" value="<%= product ? product.price : '' %>" required /></div>
+                <div class="col-md-4"><label class="form-label">Discount price ($)</label><input class="form-control" type="number" step="0.01" name="discountPrice" value="<%= product && product.discountPrice ? product.discountPrice : '' %>" /></div>
+                <div class="col-md-4"><label class="form-label">Base stock (used if no variants)</label><input class="form-control" type="number" name="stock" value="<%= product ? product.stock : 0 %>" /></div>
+              </div>
+            </div>
+
+            <div class="dash-panel">
+              <h5 class="mb-3">Variants</h5>
+              <p class="text-muted" style="font-size:.85rem;">Enter colors and sizes (comma-separated), then build the grid below to set an exact stock quantity for every color/size combination.</p>
+              <div class="row g-3">
+                <div class="col-md-5"><label class="form-label">Colors</label><input class="form-control" id="colorsInput" name="colors" value="<%= product ? (product.colors||[]).join(', ') : '' %>" placeholder="Black, White, Red" /></div>
+                <div class="col-md-5"><label class="form-label">Sizes</label><input class="form-control" id="sizesInput" name="sizes" value="<%= product ? (product.sizes||[]).join(', ') : '' %>" placeholder="S, M, L, XL" /></div>
+                <div class="col-md-2"><label class="form-label">New rows start at</label><input class="form-control" id="defaultStockInput" type="number" min="0" value="20" /></div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-brand mt-2" onclick="buildVariantGrid()">
+                <i class="fa-solid fa-arrows-rotate"></i> Build / refresh variant grid
+              </button>
+
+              <table class="table table-sm mt-3" id="variantGridTable">
+                <thead><tr><th>Color</th><th>Size</th><th style="width:140px;">Stock</th></tr></thead>
+                <tbody id="variantGridBody">
+                  <% if (product && product.variants && product.variants.length) { %>
+                    <% product.variants.forEach(function(v) { %>
+                      <tr>
+                        <td><%= v.color %><input type="hidden" name="variantColor" value="<%= v.color %>" /></td>
+                        <td><%= v.size %><input type="hidden" name="variantSize" value="<%= v.size %>" /></td>
+                        <td><input type="number" class="form-control form-control-sm" name="variantStockValue" min="0" value="<%= v.stock %>" /></td>
+                      </tr>
+                    <% }); %>
+                  <% } %>
+                </tbody>
+              </table>
+              <p id="variantGridEmpty" class="text-muted" style="font-size:.82rem; <%= (product && product.variants && product.variants.length) ? 'display:none;' : '' %>">
+                No variants yet — enter colors and sizes above, then click "Build / refresh variant grid".
+              </p>
+              <p class="text-muted" style="font-size:.78rem;">Editing a stock number here and saving the product updates that exact variant. Rebuilding the grid keeps stock for combinations that already exist and only adds zero-stock rows for brand-new ones.</p>
+            </div>
+
+            <div class="dash-panel">
+              <h5 class="mb-3">Specifications</h5>
+              <div id="specRows">
+                <% var specs = (product && product.specifications && product.specifications.length) ? product.specifications : [{key:'',value:''}]; %>
+                <% specs.forEach(function(s) { %>
+                  <div class="row g-2 mb-2">
+                    <div class="col-5"><input class="form-control form-control-sm" name="specKey" value="<%= s.key %>" placeholder="e.g. Material" /></div>
+                    <div class="col-6"><input class="form-control form-control-sm" name="specValue" value="<%= s.value %>" placeholder="e.g. Aluminum" /></div>
+                    <div class="col-1"><button type="button" class="btn btn-sm btn-outline-brand" onclick="this.closest('.row').remove()">&times;</button></div>
+                  </div>
+                <% }); %>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-brand" onclick="addSpecRow()">+ Add spec</button>
+            </div>
+
+            <div class="dash-panel">
+              <h5 class="mb-3">Tags</h5>
+              <input class="form-control" name="tags" value="<%= product ? (product.tags||[]).join(', ') : '' %>" placeholder="wireless, bluetooth, portable" />
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="dash-panel">
+              <h5 class="mb-3">Images</h5>
+              <% if (product && product.images && product.images.length) { %>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <% product.images.forEach(function(img, i) { %>
+                    <div>
+                      <img src="<%= img %>" style="width:70px;height:70px;object-fit:cover;border-radius:6px;" />
+                      <div class="form-check" style="font-size:.72rem;">
+                        <input class="form-check-input" type="checkbox" name="keepImages" value="<%= img %>" checked id="keep<%= i %>" />
+                        <label class="form-check-label" for="keep<%= i %>">Keep</label>
+                      </div>
+                    </div>
+                  <% }); %>
+                </div>
+              <% } %>
+              <label class="form-label">Upload images (up to 6)</label>
+              <input class="form-control" type="file" name="images" accept="image/*" multiple />
+              <label class="form-label mt-2">Or image URLs (comma-separated)</label>
+              <input class="form-control" name="imageUrls" placeholder="https://..., https://..." />
+            </div>
+
+            <div class="dash-panel">
+              <h5 class="mb-3">Flags</h5>
+              <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="isFeatured" id="isFeatured" <%= product && product.isFeatured ? 'checked' : '' %> /><label class="form-check-label" for="isFeatured">Featured</label></div>
+              <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="isBestSeller" id="isBestSeller" <%= product && product.isBestSeller ? 'checked' : '' %> /><label class="form-check-label" for="isBestSeller">Best seller</label></div>
+              <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="isNewArrival" id="isNewArrival" <%= product && product.isNewArrival ? 'checked' : '' %> /><label class="form-check-label" for="isNewArrival">New arrival</label></div>
+              <% if (product) { %>
+                <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="isActive" id="isActive" <%= product.isActive ? 'checked' : '' %> /><label class="form-check-label" for="isActive">Active (visible to customers)</label></div>
+              <% } %>
+            </div>
+
+            <button class="btn btn-brand w-100 py-2" type="submit"><%= product ? 'Save changes' : 'Create product' %></button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function buildVariantGrid() {
+    const colors = document.getElementById('colorsInput').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    const sizes = document.getElementById('sizesInput').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    const defaultStock = document.getElementById('defaultStockInput').value || 0;
+    const tbody = document.getElementById('variantGridBody');
+    const emptyMsg = document.getElementById('variantGridEmpty');
+
+    // Preserve whatever stock values are already sitting in the grid for combos that still exist.
+    const existing = {};
+    tbody.querySelectorAll('tr').forEach(function (tr) {
+      const c = tr.querySelector('input[name="variantColor"]').value;
+      const s = tr.querySelector('input[name="variantSize"]').value;
+      const stockVal = tr.querySelector('input[name="variantStockValue"]').value;
+      existing[c + '|' + s] = stockVal;
+    });
+
+    tbody.innerHTML = '';
+
+    if (!colors.length || !sizes.length) {
+      emptyMsg.style.display = 'block';
+      return;
+    }
+    emptyMsg.style.display = 'none';
+
+    colors.forEach(function (c) {
+      sizes.forEach(function (s) {
+        const key = c + '|' + s;
+        const stockVal = Object.prototype.hasOwnProperty.call(existing, key) ? existing[key] : defaultStock;
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + escapeHtml(c) + '<input type="hidden" name="variantColor" value="' + escapeHtml(c) + '"></td>' +
+          '<td>' + escapeHtml(s) + '<input type="hidden" name="variantSize" value="' + escapeHtml(s) + '"></td>' +
+          '<td><input type="number" class="form-control form-control-sm" name="variantStockValue" min="0" value="' + stockVal + '"></td>';
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  function addSpecRow() {
+    const row = document.createElement('div');
+    row.className = 'row g-2 mb-2';
+    row.innerHTML = '<div class="col-5"><input class="form-control form-control-sm" name="specKey" placeholder="e.g. Material" /></div>' +
+      '<div class="col-6"><input class="form-control form-control-sm" name="specValue" placeholder="e.g. Aluminum" /></div>' +
+      '<div class="col-1"><button type="button" class="btn btn-sm btn-outline-brand" onclick="this.closest(\'.row\').remove()">&times;</button></div>';
+    document.getElementById('specRows').appendChild(row);
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

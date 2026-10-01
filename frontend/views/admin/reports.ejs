@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="dash-body">
+  <%- include('../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../partials/dash-topbar') %>
+    <%- include('../partials/flash') %>
+    <div class="dash-content">
+
+      <div class="print-letterhead">
+        <div><div class="pl-brand"><%= storeName %></div><div class="pl-sub">Sales &amp; Reports</div></div>
+        <div class="pl-meta">
+          Generated <%= new Date().toLocaleString() %><br />
+          Range: <%= range === '365d' ? 'Last 1 year' : 'Last ' + range.replace('d',' days') %>
+        </div>
+      </div>
+
+      <div class="report-header no-print">
+        <div>
+          <h2>Sales &amp; Reports</h2>
+          <p>Track your performance and view detailed reports</p>
+        </div>
+        <div class="report-meta">
+          <i class="fa-regular fa-calendar"></i> Generated <%= new Date().toLocaleString() %><br />
+          Range: <%= range === '365d' ? 'Last 1 year' : 'Last ' + range.replace('d',' days') %>
+        </div>
+      </div>
+
+      <div class="report-filter-row no-print">
+        <% ['7d','30d','90d','365d'].forEach(function(r) { %>
+          <a class="report-filter-pill <%= range === r ? 'active' : '' %>" href="?range=<%= r %>"><%= r === '365d' ? '1 year' : 'Last ' + r.replace('d',' days') %></a>
+        <% }); %>
+        <span class="report-filter-spacer"></span>
+        <a class="btn btn-brand btn-sm" href="<%= basePath %>/reports/export.pdf?range=<%= range %>"><i class="fa-solid fa-download"></i> Export PDF</a>
+        <button class="btn btn-outline-brand btn-sm" data-print><i class="fa-solid fa-print"></i> Print report</button>
+      </div>
+
+      <%
+        // Small inline SVG sparkline builder — no chart library needed for these tiny previews.
+        function sparkline(values, color) {
+          if (!values.length) return '';
+          var w = 100, h = 34, max = Math.max.apply(null, values), min = Math.min.apply(null, values);
+          var range = (max - min) || 1;
+          var pts = values.map(function (v, i) {
+            var x = (i / (values.length - 1 || 1)) * w;
+            var y = h - ((v - min) / range) * h;
+            return x.toFixed(1) + ',' + y.toFixed(1);
+          }).join(' ');
+          var last = pts.split(' ').pop();
+          return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100" height="34" preserveAspectRatio="none">' +
+            '<polyline points="' + pts + '" fill="none" stroke="' + color + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />' +
+            '</svg>';
+        }
+        var revValues = salesOverTime.map(function (d) { return d.revenue; });
+        var orderValues = salesOverTime.map(function (d) { return d.orders; });
+        var aovValues = salesOverTime.map(function (d) { return d.orders ? d.revenue / d.orders : 0; });
+      %>
+
+      <div class="report-stat-grid">
+        <div class="report-stat-card rs-revenue">
+          <div class="rs-split">
+            <div class="rs-icon" style="background:#2C5CC5;"><i class="fa-solid fa-dollar-sign"></i></div>
+            <div class="rs-right">
+              <i class="fa-solid fa-ellipsis rs-dots"></i>
+              <div class="rs-spark"><%- sparkline(revValues, '#2C5CC5') %></div>
+            </div>
+          </div>
+          <div class="rs-label">Revenue</div>
+          <div class="rs-value"><%= currencySymbol %><%= money(summary.revenue) %></div>
+          <div class="rs-trend <%= trends.revenue >= 0 ? 'up' : 'down' %>"><i class="fa-solid fa-arrow-<%= trends.revenue >= 0 ? 'up' : 'down' %>"></i> <%= Math.abs(trends.revenue) %>% <span class="vs">vs previous period</span></div>
+        </div>
+        <div class="report-stat-card rs-orders">
+          <div class="rs-split">
+            <div class="rs-icon" style="background:#7C4DBE;"><i class="fa-solid fa-cube"></i></div>
+            <div class="rs-right">
+              <i class="fa-solid fa-ellipsis rs-dots"></i>
+              <div class="rs-spark"><%- sparkline(orderValues, '#7C4DBE') %></div>
+            </div>
+          </div>
+          <div class="rs-label">Orders</div>
+          <div class="rs-value"><%= summary.orders %></div>
+          <div class="rs-trend <%= trends.orders >= 0 ? 'up' : 'down' %>"><i class="fa-solid fa-arrow-<%= trends.orders >= 0 ? 'up' : 'down' %>"></i> <%= Math.abs(trends.orders) %>% <span class="vs">vs previous period</span></div>
+        </div>
+        <div class="report-stat-card rs-aov">
+          <div class="rs-split">
+            <div class="rs-icon" style="background:var(--success);"><i class="fa-solid fa-arrow-trend-up"></i></div>
+            <div class="rs-right">
+              <i class="fa-solid fa-ellipsis rs-dots"></i>
+              <div class="rs-spark"><%- sparkline(aovValues, 'var(--success)') %></div>
+            </div>
+          </div>
+          <div class="rs-label">Average order value</div>
+          <div class="rs-value"><%= currencySymbol %><%= money(summary.avg || 0) %></div>
+          <div class="rs-trend <%= trends.avg >= 0 ? 'up' : 'down' %>"><i class="fa-solid fa-arrow-<%= trends.avg >= 0 ? 'up' : 'down' %>"></i> <%= Math.abs(trends.avg) %>% <span class="vs">vs previous period</span></div>
+        </div>
+      </div>
+
+      <div class="report-chart-panel">
+        <div class="report-chart-panel-head">
+          <div>
+            <h5><i class="fa-solid fa-chart-line" style="color:var(--gold);"></i> Sales over time</h5>
+            <p>Revenue for the selected period</p>
+          </div>
+          <span class="premium-panel-pill"><i class="fa-regular fa-calendar"></i> <%= range === '365d' ? 'Last 1 year' : 'Last ' + range.replace('d',' days') %> <i class="fa-solid fa-chevron-down" style="font-size:.65rem;margin-left:.2rem;"></i></span>
+        </div>
+        <canvas id="salesOverTimeChart" height="90"></canvas>
+      </div>
+
+      <div class="report-chart-panel">
+        <div class="report-chart-panel-head">
+          <div><h5><i class="fa-solid fa-box" style="color:var(--gold);"></i> Top products</h5><p>Best performing products in the selected period</p></div>
+          <a href="<%= basePath %>/products" style="font-size:.82rem;font-weight:600;color:var(--navy);text-decoration:none;">View all products <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+        <% var badgeNames = ['Top Seller', 'Bestseller', 'Trending']; var badgeClasses = ['top-seller', 'bestseller', 'trending']; %>
+        <% topProducts.forEach(function(p, i) { %>
+          <div class="report-product-row">
+            <img src="<%= p.image || 'https://placehold.co/80x80?text=' + encodeURIComponent(p._id.slice(0,1)) %>" alt="" onerror="this.onerror=null;this.src='https://placehold.co/80x80?text=<%= encodeURIComponent(p._id.slice(0,1)) %>';" />
+            <div class="rp-name"><%= p._id %></div>
+            <div class="rp-qty"><%= p.qty %> sold</div>
+            <div class="rp-revenue"><%= currencySymbol %><%= money(p.revenue) %></div>
+            <span class="report-badge <%= badgeClasses[i % 3] %>"><%= badgeNames[i % 3] %></span>
+          </div>
+        <% }); %>
+        <% if (!topProducts.length) { %><p class="text-muted mb-0" style="font-size:.85rem;">No sales in this period yet.</p><% } %>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <div class="report-chart-panel mb-0">
+            <div class="report-chart-panel-head"><div><h5><i class="fa-solid fa-tags" style="color:var(--gold);"></i> Top categories</h5><p>Revenue by product category</p></div></div>
+            <% var maxCatRevenue = Math.max(1, ...topCategories.map(function(c){ return c.revenue; })); %>
+            <% topCategories.forEach(function(c) { %>
+              <% var pct = Math.round((c.revenue / maxCatRevenue) * 100); %>
+              <div class="report-category-row">
+                <div class="rc-top">
+                  <div class="rc-icon"><i class="fa-solid fa-tag"></i></div>
+                  <div class="rc-name"><%= c._id %></div>
+                  <div class="rc-revenue"><%= currencySymbol %><%= money(c.revenue) %></div>
+                  <div class="rc-pct"><%= pct %>%</div>
+                </div>
+                <div class="rc-bar-track"><div class="rc-bar-fill" style="width:<%= pct %>%;"></div></div>
+              </div>
+            <% }); %>
+            <% if (!topCategories.length) { %><p class="text-muted mb-0" style="font-size:.85rem;">No category sales yet.</p><% } %>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="report-chart-panel mb-0">
+            <div class="report-chart-panel-head"><div><h5><i class="fa-regular fa-user" style="color:var(--gold);"></i> Best customers</h5><p>Top spending customers</p></div></div>
+            <% bestCustomers.forEach(function(c) { %>
+              <div class="report-customer-row">
+                <%- include('../partials/avatar', { user: c.user, size: 34, fontSize: 14 }) %>
+                <div class="rcu-name"><%= c.user.name %></div>
+                <div class="rcu-orders"><%= c.orders %> order<%= c.orders === 1 ? '' : 's' %></div>
+                <div class="rcu-spent"><%= currencySymbol %><%= money(c.total) %></div>
+              </div>
+            <% }); %>
+            <% if (!bestCustomers.length) { %><p class="text-muted mb-0" style="font-size:.85rem;">No customer data yet.</p><% } %>
+          </div>
+        </div>
+      <div class="row g-3 mt-1">
+        <div class="col-lg-6">
+          <div class="report-chart-panel mb-0">
+            <div class="report-chart-panel-head"><div><h5><i class="fa-solid fa-sack-dollar" style="color:var(--gold);"></i> Profit margin</h5><p>Revenue vs. product cost, this period</p></div></div>
+            <div class="row g-3 text-center">
+              <div class="col-4"><div class="text-muted small">Revenue</div><div class="fw-bold"><%= currencySymbol %><%= money(profitData.revenue) %></div></div>
+              <div class="col-4"><div class="text-muted small">Cost</div><div class="fw-bold"><%= currencySymbol %><%= money(profitData.cost) %></div></div>
+              <div class="col-4"><div class="text-muted small">Margin</div><div class="fw-bold"><%= profitData.margin %>%</div></div>
+            </div>
+            <p class="text-muted mt-2 mb-0" style="font-size:.78rem;">Only counts products that had a cost price set when ordered — set "Cost price" on each product for accurate margins.</p>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="report-chart-panel mb-0">
+            <div class="report-chart-panel-head"><div><h5><i class="fa-solid fa-arrow-trend-up" style="color:var(--gold);"></i> Customer growth</h5><p>New customer sign-ups per day</p></div></div>
+            <canvas id="customerGrowthChart" height="120"></canvas>
+            <% if (!newCustomers.length) { %><p class="text-muted mb-0 mt-2" style="font-size:.85rem;">No new customers in this period.</p><% } %>
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var ctx = document.getElementById('salesOverTimeChart');
+    var gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 260);
+    gradient.addColorStop(0, 'rgba(44,92,197,.28)');
+    gradient.addColorStop(1, 'rgba(44,92,197,0)');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: <%- JSON.stringify(salesOverTime.map(d => d._id.slice(5))) %>,
+        datasets: [{
+          data: <%- JSON.stringify(salesOverTime.map(d => d.revenue)) %>,
+          borderColor: '#2C5CC5', backgroundColor: gradient, fill: true, tension: .35, pointRadius: 3, pointBackgroundColor: '#2C5CC5'
+        }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+  })();
+
+  (function () {
+    var el = document.getElementById('customerGrowthChart');
+    if (!el) return;
+    new Chart(el, {
+      type: 'bar',
+      data: { labels: <%- JSON.stringify(newCustomers.map(d => d._id.slice(5))) %>, datasets: [{ data: <%- JSON.stringify(newCustomers.map(d => d.n)) %>, backgroundColor: '#E8A33D' }] },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+  })();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

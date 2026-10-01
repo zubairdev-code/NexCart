@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../partials/dash-topbar') %>
+    <%- include('../partials/flash') %>
+    <div class="dash-content">
+      <div class="dash-panel-head"><h5>Inventory history</h5></div>
+      <div class="dash-panel">
+        <form class="row g-2 mb-3" method="GET"><div class="col-md-4"><input class="form-control form-control-sm" name="q" placeholder="Search product or SKU..." value="<%= query.q || '' %>" /></div><div class="col-md-2"><button class="btn btn-outline-brand btn-sm w-100">Search</button></div></form>
+        <div class="table-responsive"><table class="table-clean w-100">
+          <thead><tr><th>Product</th><th>SKU</th><th>Change</th><th>Before → After</th><th>Reason</th><th>By</th><th>When</th></tr></thead>
+          <tbody>
+          <% rows.forEach(function(r) { %>
+            <tr>
+              <td><%= r.productName %></td><td><%= r.sku %></td>
+              <td class="<%= r.change >= 0 ? 'text-success' : 'text-danger' %> fw-bold"><%= r.change >= 0 ? '+' : '' %><%= r.change %></td>
+              <td><%= r.before %> → <%= r.after %></td>
+              <td class="small"><%= r.reason %></td>
+              <td class="small"><%= r.user ? r.user.name : 'System' %></td>
+              <td class="small"><%= new Date(r.createdAt).toLocaleString() %></td>
+            </tr>
+          <% }); %>
+          <% if (!rows.length) { %><tr><td colspan="7" class="text-muted">No stock movements recorded yet.</td></tr><% } %>
+          </tbody>
+        </table></div>
+        <% var baseUrl = basePath + '/stock-history?' + Object.keys(query).filter(function(k){return k!=='page';}).map(function(k){return k+'='+encodeURIComponent(query[k]);}).join('&'); %>
+        <%- include('../partials/pagination', { page, totalPages, baseUrl }) %>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

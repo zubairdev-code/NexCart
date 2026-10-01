@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../partials/dash-topbar') %>
+    <%- include('../partials/flash') %>
+    <div class="dash-content">
+      <div class="stat-cards">
+        <div class="stat-card"><div class="label">Total stock units</div><div class="value"><%= totalStock %></div></div>
+        <div class="stat-card"><div class="label">Stock value</div><div class="value"><%= currencySymbol %><%= money(stockValue) %></div></div>
+        <div class="stat-card"><div class="label">Low stock (&le; <%= threshold %>)</div><div class="value gold"><%= lowStock %></div></div>
+        <div class="stat-card"><div class="label">Out of stock</div><div class="value danger"><%= outOfStock %></div></div>
+      </div>
+
+      <div class="dash-panel">
+        <h5 class="mb-3">All products</h5>
+        <table class="table-clean">
+          <thead><tr><th>Product</th><th>Category</th><th>Variants</th><th>Stock</th><th>Value</th><th></th></tr></thead>
+          <tbody>
+            <% products.forEach(function(p) { %>
+              <tr>
+                <td><%= p.name %></td>
+                <td><%= p.category ? p.category.name : '—' %></td>
+                <td><%= p.variants.length ? p.variants.length + ' variants' : '—' %></td>
+                <td>
+                  <span class="status-badge <%= p.stock <= 0 ? 'status-cancelled' : (p.stock <= threshold ? 'status-pending' : 'status-delivered') %>">
+                    <%= p.stock <= 0 ? 'Out of stock' : (p.stock <= threshold ? 'Low: ' + p.stock : p.stock) %>
+                  </span>
+                </td>
+                <td><%= currencySymbol %><%= money(p.stock * p.price) %></td>
+                <td>
+                  <% if (canEdit) { %>
+                    <button class="btn btn-outline-brand btn-sm" data-bs-toggle="modal" data-bs-target="#stockModal<%= p._id %>">Update</button>
+                    <div class="modal fade" id="stockModal<%= p._id %>" tabindex="-1">
+                      <div class="modal-dialog"><div class="modal-content">
+                        <form action="<%= basePath %>/products/<%= p._id %>/stock" method="POST">
+                          <div class="modal-header"><h6 class="modal-title">Update stock — <%= p.name %></h6></div>
+                          <div class="modal-body">
+                            <% if (p.variants && p.variants.length) { %>
+                              <label class="form-label">Variant</label>
+                              <select class="form-select mb-3" onchange="
+                                var opt = this.options[this.selectedIndex];
+                                document.getElementById('stockInput<%= p._id %>').value = opt.getAttribute('data-stock');
+                                document.getElementById('colorInput<%= p._id %>').value = opt.getAttribute('data-color');
+                                document.getElementById('sizeInput<%= p._id %>').value = opt.getAttribute('data-size');
+                              ">
+                                <% p.variants.forEach(function(v, i) { %>
+                                  <option data-color="<%= v.color %>" data-size="<%= v.size %>" data-stock="<%= v.stock %>" <%= i === 0 ? 'selected' : '' %>>
+                                    <%= [v.color, v.size].filter(Boolean).join(' / ') || ('Variant ' + (i + 1)) %> — current: <%= v.stock %>
+                                  </option>
+                                <% }); %>
+                              </select>
+                              <input type="hidden" id="colorInput<%= p._id %>" name="color" value="<%= p.variants[0].color %>" />
+                              <input type="hidden" id="sizeInput<%= p._id %>" name="size" value="<%= p.variants[0].size %>" />
+                              <label class="form-label">New stock quantity for this variant</label>
+                              <input class="form-control" id="stockInput<%= p._id %>" type="number" name="stock" value="<%= p.variants[0].stock %>" min="0" required />
+                            <% } else { %>
+                              <label class="form-label">New stock quantity</label>
+                              <input class="form-control" type="number" name="stock" value="<%= p.stock %>" min="0" required />
+                            <% } %>
+                          </div>
+                          <div class="modal-footer"><button class="btn btn-brand" type="submit">Save</button></div>
+                        </form>
+                      </div></div>
+                    </div>
+                  <% } %>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

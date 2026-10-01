@@ -1,0 +1,10 @@
+<% if (messages && (messages.success.length || messages.error.length)) { %>
+  <div class="flash-stack">
+    <% messages.success.forEach(function(m) { %>
+      <div class="flash-toast flash-success"><i class="fa-solid fa-circle-check"></i> <span><%= m %></span></div>
+    <% }); %>
+    <% messages.error.forEach(function(m) { %>
+      <div class="flash-toast flash-error"><i class="fa-solid fa-circle-exclamation"></i> <span><%= m %></span></div>
+    <% }); %>
+  </div>
+<% } %>

@@ -1,0 +1,15 @@
+<%
+  var _size = typeof size !== 'undefined' ? size : 36;
+  var _fontSize = typeof fontSize !== 'undefined' ? fontSize : Math.round(_size * 0.42);
+  var _extraClass = typeof extraClass !== 'undefined' ? extraClass : '';
+%>
+<% if (user && user.avatar) { %>
+  <img src="<%= user.avatar %>" alt="<%= user.name || 'Avatar' %>"
+       class="avatar-circle <%= _extraClass %>"
+       style="width:<%= _size %>px;height:<%= _size %>px;object-fit:cover;object-position:center 15%;" />
+<% } else { %>
+  <span class="avatar-circle avatar-letter <%= _extraClass %>"
+        style="width:<%= _size %>px;height:<%= _size %>px;font-size:<%= _fontSize %>px;background:<%= avatarColorFor(user) %>;">
+    <%= avatarInitial(user) %>
+  </span>
+<% } %>

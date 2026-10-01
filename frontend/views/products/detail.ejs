@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<div class="container page-header pb-0">
+  <div class="breadcrumb-trail">
+    <a href="/">Home</a> / <a href="/products?category=<%= product.category._id %>"><%= product.category.name %></a> / <%= product.name %>
+  </div>
+</div>
+
+<div class="container pb-5" id="productDetailRoot"
+     data-variants='<%- JSON.stringify(product.variants || []) %>'
+     data-base-stock="<%= product.stock %>"
+     data-color-images='<%- JSON.stringify(product.colorImages || []) %>'
+     data-default-image="<%= product.images[0] || '' %>">
+  <div class="row g-5">
+    <div class="col-lg-6">
+      <div class="pd-gallery-main" id="galleryMain">
+        <img id="mainImage" src="<%= product.images[0] || 'https://placehold.co/600x600?text=Veylo' %>" alt="<%= product.name %>" onerror="this.onerror=null;this.src='https://placehold.co/600x600?text=Veylo';" />
+        <span class="pd-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus"></i> Hover to zoom · click to enlarge</span>
+      </div>
+      <div class="pd-thumbs">
+        <% (product.images || []).forEach(function(img, i) { %>
+          <img src="<%= img %>" class="<%= i === 0 ? 'active' : '' %>" onclick="document.getElementById('mainImage').src=this.src; document.querySelectorAll('.pd-thumbs img').forEach(function(t){t.classList.remove('active')}); this.classList.add('active');" onerror="this.style.display='none';" />
+        <% }); %>
+      </div>
+    </div>
+
+    <div class="col-lg-6">
+      <span class="pd-brand"><%= product.brand %></span>
+      <h1 class="pd-title"><%= product.name %></h1>
+      <div class="product-rating mb-2">
+        <% for (let i = 1; i <= 5; i++) { %><i class="<%= i <= Math.round(product.rating) ? 'fa-solid' : 'fa-regular' %> fa-star"></i><% } %>
+        <span><%= product.rating.toFixed(1) %> (<%= product.numReviews %> review<%= product.numReviews === 1 ? '' : 's' %>)</span>
+      </div>
+      <p class="text-muted" style="font-size:.9rem;">SKU: <%= product.sku %></p>
+
+      <div class="pd-price-row">
+        <% if (product.discountPrice && product.discountPrice < product.price) { %>
+          <span class="pd-price-now"><%= currencySymbol %><%= money(product.discountPrice) %></span>
+          <span class="pd-price-was"><%= currencySymbol %><%= money(product.price) %></span>
+          <span class="pd-discount-badge">-<%= Math.round(((product.price - product.discountPrice) / product.price) * 100) %>%</span>
+        <% } else { %>
+          <span class="pd-price-now"><%= currencySymbol %><%= money(product.price) %></span>
+        <% } %>
+      </div>
+
+      <p style="color:var(--muted);"><%= product.shortDescription || product.description.slice(0, 160) %></p>
+
+      <form id="addToCartForm" action="/cart/add" method="POST">
+        <input type="hidden" name="productId" value="<%= product._id %>" />
+        <input type="hidden" id="selectedColor" name="color" value="<%= (product.colors||[])[0] || '' %>" />
+        <input type="hidden" id="selectedSize" name="size" value="<%= (product.sizes||[])[0] || '' %>" />
+
+        <% if (product.colors && product.colors.length) { %>
+          <div class="pd-option-label">Color</div>
+          <div class="d-flex gap-2 flex-wrap">
+            <% product.colors.forEach(function(c, i) { %>
+              <span class="option-swatch <%= i === 0 ? 'selected' : '' %>" data-color="<%= c %>" style="background:<%= c.toLowerCase() %>;" title="<%= c %>"></span>
+            <% }); %>
+          </div>
+        <% } %>
+
+        <% if (product.sizes && product.sizes.length) { %>
+          <div class="pd-option-label">Size</div>
+          <div class="d-flex gap-2 flex-wrap">
+            <% product.sizes.forEach(function(s, i) { %>
+              <span class="option-chip <%= i === 0 ? 'selected' : '' %>" data-size="<%= s %>"><%= s %></span>
+            <% }); %>
+          </div>
+        <% } %>
+
+        <div class="pd-option-label">Quantity</div>
+        <div class="d-flex align-items-center gap-3">
+          <div class="qty-selector">
+            <button type="button" class="qty-minus">&minus;</button>
+            <input type="number" id="qtyInput" name="quantity" value="1" min="1" max="<%= product.stock %>" />
+            <button type="button" class="qty-plus">+</button>
+          </div>
+          <span id="stockPill" class="stock-pill stock-in">In stock</span>
+        </div>
+
+        <% if (product.stock <= 0) { %>
+          <div class="alert alert-light border mt-2 py-2 px-3" style="font-size:.85rem;">
+            <i class="fa-regular fa-bell"></i> Out of stock.
+            <form action="/products/<%= product._id %>/notify-stock" method="POST" class="d-flex gap-2 mt-2">
+              <% if (!currentUser) { %><input type="email" name="email" class="form-control form-control-sm" placeholder="you@example.com" required style="max-width:220px;" /><% } %>
+              <button class="btn btn-outline-brand btn-sm" type="submit">Notify me when back in stock</button>
+            </form>
+          </div>
+        <% } %>
+
+        <div class="pd-actions">
+          <button type="submit" id="addToCartBtn" class="btn btn-brand px-4 py-2"><i class="fa-solid fa-cart-plus"></i> <%= t('product.add_to_cart') %></button>
+          <button type="button" id="buyNowBtn" class="btn btn-gold px-4 py-2"><%= t('product.buy_now') %></button>
+          <% if (currentUser) { %>
+            <form action="/wishlist/add/<%= product._id %>" method="POST">
+              <button class="btn btn-outline-brand px-3 py-2" type="submit"><i class="fa-regular fa-heart"></i></button>
+            </form>
+          <% } %>
+        </div>
+      </form>
+
+      <% if (frequentlyBoughtTogether && frequentlyBoughtTogether.length) { %>
+      <div class="fbt-box">
+        <h6><i class="fa-solid fa-layer-group"></i> Frequently bought together</h6>
+        <div class="fbt-row">
+          <div class="fbt-item">
+            <img src="<%= (product.images && product.images[0]) || 'https://placehold.co/120x120?text=Veylo' %>" />
+            <div class="fbt-item-name">This item</div>
+            <div class="fbt-item-price"><%= currencySymbol %><%= money(product.discountPrice || product.price) %></div>
+          </div>
+          <% frequentlyBoughtTogether.forEach(function(fp, i) { %>
+            <span class="fbt-plus">+</span>
+            <div class="fbt-item">
+              <input type="checkbox" class="fbt-check" data-price="<%= fp.discountPrice || fp.price %>" data-id="<%= fp._id %>" checked />
+              <img src="<%= (fp.images && fp.images[0]) || 'https://placehold.co/120x120?text=Veylo' %>" />
+              <div class="fbt-item-name"><a href="/products/<%= fp.slug %>"><%= fp.name %></a></div>
+              <div class="fbt-item-price"><%= currencySymbol %><%= money(fp.discountPrice || fp.price) %></div>
+            </div>
+          <% }); %>
+        </div>
+        <div class="fbt-footer">
+          <div>Total: <strong id="fbtTotal" data-base-price="<%= product.discountPrice || product.price %>" data-currency="<%= currencySymbol %>"><%= currencySymbol %><%= money((product.discountPrice || product.price) + frequentlyBoughtTogether.reduce((s,p)=>s+(p.discountPrice||p.price),0)) %></strong></div>
+          <% if (currentUser) { %>
+            <button type="button" id="fbtAddAll" class="btn btn-brand btn-sm" data-product-id="<%= product._id %>">Add selected to cart</button>
+          <% } else { %>
+            <a href="/auth/login" class="btn btn-brand btn-sm">Log in to add these</a>
+          <% } %>
+        </div>
+      </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="pd-tabs">
+    <ul class="nav nav-tabs" id="pdTab" role="tablist">
+      <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-desc">Description</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-specs">Specifications</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-shipping">Shipping &amp; returns</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-reviews">Reviews (<%= product.numReviews %>)</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-qa">Questions</button></li>
+    </ul>
+    <div class="tab-content p-4 border border-top-0 bg-white">
+      <div class="tab-pane fade show active" id="tab-desc"><p style="white-space:pre-line;"><%= product.description %></p></div>
+
+      <div class="tab-pane fade" id="tab-specs">
+        <% if ((product.specifications||[]).length) { %>
+          <table class="table table-sm">
+            <% product.specifications.forEach(function(s) { %>
+              <tr><th style="width:220px;"><%= s.key %></th><td><%= s.value %></td></tr>
+            <% }); %>
+          </table>
+        <% } else { %><p class="text-muted">No specifications listed for this product.</p><% } %>
+      </div>
+
+      <div class="tab-pane fade" id="tab-shipping">
+        <p><strong>Shipping:</strong> Orders ship within 1-2 business days. Free shipping on orders over <%= currencySymbol %>75, otherwise a flat <%= currencySymbol %>6.99 fee applies.</p>
+        <p><strong>Returns:</strong> Items may be returned within 14 days of delivery in original condition. Contact customer service to start a return.</p>
+      </div>
+
+      <div class="tab-pane fade" id="tab-reviews">
+        <div class="row g-4">
+          <div class="col-md-4">
+            <h2 class="mb-0"><%= product.rating.toFixed(1) %></h2>
+            <div class="product-rating mb-2"><% for (let i=1;i<=5;i++){ %><i class="<%= i<=Math.round(product.rating)?'fa-solid':'fa-regular' %> fa-star"></i><% } %></div>
+            <p class="text-muted" style="font-size:.85rem;"><%= product.numReviews %> reviews</p>
+            <% ratingBuckets.forEach(function(b) { %>
+              <div class="rating-bar-row">
+                <span><%= b.star %>★</span>
+                <div class="rating-bar-track"><div class="rating-bar-fill" style="width:<%= product.numReviews ? (b.count/product.numReviews*100) : 0 %>%;"></div></div>
+                <span><%= b.count %></span>
+              </div>
+            <% }); %>
+
+            <% if (canReview) { %>
+              <div class="alert-danger-soft" style="background:#E9F7EF;border-color:#BEE7CE;color:var(--success);">
+                You purchased this product — <a href="/orders">go to your orders</a> to leave a review.
+              </div>
+            <% } %>
+          </div>
+          <div class="col-md-8">
+            <% if (!reviews.length) { %>
+              <p class="text-muted">No reviews yet. Be the first to review this product.</p>
+            <% } %>
+            <% reviews.forEach(function(r) { %>
+              <div class="review-card">
+                <div class="d-flex justify-content-between">
+                  <strong><%= r.user.name %></strong>
+                  <span class="text-muted" style="font-size:.8rem;"><%= new Date(r.createdAt).toLocaleDateString() %></span>
+                </div>
+                <div class="review-stars mb-1"><% for (let i=1;i<=5;i++){ %><i class="<%= i<=r.rating?'fa-solid':'fa-regular' %> fa-star"></i><% } %></div>
+                <p class="mb-0 fw-semibold"><%= r.title %></p>
+                <p class="mb-0"><%= r.text %></p>
+              </div>
+            <% }); %>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="tab-qa">
+        <% if (currentUser) { %>
+          <form action="/comments/product/<%= product._id %>" method="POST" class="d-flex gap-2 mb-4">
+            <input class="form-control form-control-sm" name="text" placeholder="Ask a question about this product" required />
+            <button class="btn btn-brand btn-sm" type="submit">Post</button>
+          </form>
+        <% } else { %>
+          <p class="text-muted"><a href="/auth/login">Log in</a> to ask a question.</p>
+        <% } %>
+        <% if (!comments.length) { %><p class="text-muted">No questions yet.</p><% } %>
+        <% comments.forEach(function(c) { %>
+          <div class="comment-card">
+            <strong><%= c.user.name %></strong> <span class="text-muted" style="font-size:.8rem;"><%= new Date(c.createdAt).toLocaleDateString() %></span>
+            <p class="mb-1"><%= c.text %></p>
+            <% (c.replies||[]).forEach(function(r) { %>
+              <div class="ms-4 mt-1 pt-1 border-top">
+                <strong><%= r.user.name %></strong> <p class="mb-0"><%= r.text %></p>
+              </div>
+            <% }); %>
+            <% if (currentUser) { %>
+              <form action="/comments/product/<%= product._id %>" method="POST" class="d-flex gap-2 mt-2">
+                <input type="hidden" name="parent" value="<%= c._id %>" />
+                <input class="form-control form-control-sm" name="text" placeholder="Reply" required />
+                <button class="btn btn-outline-brand btn-sm" type="submit">Reply</button>
+              </form>
+            <% } %>
+            <% if (currentUser && String(c.user._id) === String(currentUser._id)) { %>
+              <form action="/comments/<%= c._id %>/delete" method="POST" class="d-inline">
+                <button class="btn btn-link btn-sm text-danger p-0 mt-1" type="submit">Delete</button>
+              </form>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+    </div>
+  </div>
+
+  <% if (related.length) { %>
+  <div class="section-head mt-5">
+    <h2>Related products</h2>
+  </div>
+  <div class="product-grid">
+    <% related.forEach(function(p) { %><%- include('../partials/product-card', { product: p }) %><% }); %>
+  </div>
+  <% } %>
+
+  <% if (recentlyViewed && recentlyViewed.length) { %>
+  <div class="section-head mt-5">
+    <h2>Recently viewed</h2>
+  </div>
+  <div class="product-grid">
+    <% recentlyViewed.forEach(function(p) { %><%- include('../partials/product-card', { product: p }) %><% }); %>
+  </div>
+  <% } %>
+</div>
+
+<!-- Image lightbox -->
+<div class="modal fade" id="imageLightbox" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content" style="background:transparent;border:none;">
+      <button type="button" class="btn-close btn-close-white ms-auto me-2 mt-2" data-bs-dismiss="modal"></button>
+      <img id="lightboxImage" src="" alt="<%= product.name %>" style="width:100%;border-radius:8px;" />
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+<script>
+(function () {
+  var gallery = document.getElementById('galleryMain');
+  var mainImage = document.getElementById('mainImage');
+  if (!gallery || !mainImage) return;
+
+  // Hover-zoom: scale the image and move it to follow the cursor.
+  gallery.addEventListener('mousemove', function (e) {
+    var rect = gallery.getBoundingClientRect();
+    var x = ((e.clientX - rect.left) / rect.width) * 100;
+    var y = ((e.clientY - rect.top) / rect.height) * 100;
+    mainImage.style.transformOrigin = x + '% ' + y + '%';
+    mainImage.style.transform = 'scale(2)';
+  });
+  gallery.addEventListener('mouseleave', function () {
+    mainImage.style.transform = 'scale(1)';
+  });
+
+  // Click to open a full-size lightbox (also the natural fallback for touch devices, where hover-zoom doesn't apply).
+  gallery.addEventListener('click', function () {
+    var lightboxImg = document.getElementById('lightboxImage');
+    lightboxImg.src = mainImage.src;
+    var modal = new bootstrap.Modal(document.getElementById('imageLightbox'));
+    modal.show();
+  });
+})();
+</script>
+</body>
+</html>

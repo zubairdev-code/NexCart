@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../../partials/dash-topbar') %>
+    <%- include('../../partials/flash') %>
+    <div class="dash-content">
+      <%
+        // datetime-local inputs want "YYYY-MM-DDTHH:mm" in local time
+        function toLocalInput(d) {
+          if (!d) return '';
+          var dt = new Date(d);
+          var off = dt.getTimezoneOffset() * 60000;
+          return new Date(dt.getTime() - off).toISOString().slice(0, 16);
+        }
+      %>
+      <div class="dash-panel-head">
+        <h5>Staff hiring</h5>
+        <a href="<%= basePath %>/hiring/applications" class="btn btn-brand btn-sm">
+          <i class="fa-solid fa-inbox"></i> Applications
+          <% if (pendingCount > 0) { %><span class="badge bg-light text-dark ms-1"><%= pendingCount %> new</span><% } %>
+        </a>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="dash-panel text-center mb-0"><div class="text-muted small">Total applications</div><div class="fw-bold" style="font-size:1.6rem;"><%= totalCount %></div></div></div>
+        <div class="col-md-4"><div class="dash-panel text-center mb-0"><div class="text-muted small">Waiting for review</div><div class="fw-bold" style="font-size:1.6rem;"><%= pendingCount %></div></div></div>
+        <div class="col-md-4"><div class="dash-panel text-center mb-0"><div class="text-muted small">Hired</div><div class="fw-bold" style="font-size:1.6rem;"><%= hiredCount %></div></div></div>
+      </div>
+
+      <div class="dash-panel" style="max-width:760px;">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h5 class="mb-0">Hiring campaign</h5>
+          <span class="hiring-status-pill <%= isCurrentlyOpen ? 'open' : 'closed' %>">
+            <i class="fa-solid fa-circle" style="font-size:.5rem;"></i> <%= isCurrentlyOpen ? 'Live on the site now' : 'Not showing on the site' %>
+          </span>
+        </div>
+        <p class="text-muted" style="font-size:.82rem;">When hiring is live, every visitor (customers and staff) sees a popup with the job details and an application form.</p>
+
+        <form action="<%= basePath %>/hiring" method="POST">
+          <div class="hiring-toggle-row mb-3">
+            <div>
+              <div class="fw-bold">Hiring switch</div>
+              <div class="text-muted small">Turn on to allow applications. If you also set dates below, it only goes live inside that window.</div>
+            </div>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" role="switch" name="isOpen" id="isOpen" <%= hiring.isOpen ? 'checked' : '' %> />
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Start date &amp; time (optional)</label><input class="form-control" type="datetime-local" name="startDate" value="<%= toLocalInput(hiring.startDate) %>" /></div>
+            <div class="col-md-6"><label class="form-label">End date &amp; time (optional)</label><input class="form-control" type="datetime-local" name="endDate" value="<%= toLocalInput(hiring.endDate) %>" /></div>
+            <div class="col-12"><div class="form-text mt-0">Leave both empty to control it only with the switch. Example: switch ON + start next Monday = it opens automatically on Monday.</div></div>
+
+            <div class="col-md-6"><label class="form-label">Popup heading</label><input class="form-control" name="title" value="<%= hiring.title %>" maxlength="80" /></div>
+            <div class="col-md-6"><label class="form-label">Position *</label><input class="form-control" name="position" value="<%= hiring.position %>" placeholder="e.g. Warehouse Staff" maxlength="100" /></div>
+            <div class="col-md-6">
+              <label class="form-label">Employment type</label>
+              <select class="form-select" name="employmentType">
+                <% ['full-time','part-time','contract','internship'].forEach(function(t) { %>
+                  <option value="<%= t %>" <%= hiring.employmentType === t ? 'selected' : '' %>><%= t.replace('-', ' ') %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div class="col-md-6"><label class="form-label">Location</label><input class="form-control" name="location" value="<%= hiring.location %>" placeholder="e.g. Bahawalpur / On-site" maxlength="100" /></div>
+            <div class="col-12"><label class="form-label">Job description</label><textarea class="form-control" name="description" rows="3" maxlength="1000"><%= hiring.description %></textarea></div>
+            <div class="col-12"><label class="form-label">Requirements</label><textarea class="form-control" name="requirements" rows="3" maxlength="1000"><%= hiring.requirements %></textarea></div>
+          </div>
+          <button class="btn btn-brand mt-3" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save hiring settings</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

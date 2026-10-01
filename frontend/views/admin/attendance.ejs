@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../partials/dash-topbar') %>
+    <%- include('../partials/flash') %>
+    <div class="dash-content">
+      <div class="dash-panel-head">
+        <h5>Attendance &amp; shifts</h5>
+        <form method="GET" class="d-flex gap-2"><input type="date" class="form-control form-control-sm" name="date" value="<%= date %>" /><button class="btn btn-outline-brand btn-sm">View</button></form>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="dash-panel">
+            <h6 class="mb-3">Attendance on <%= date %></h6>
+            <div class="table-responsive"><table class="table-clean w-100">
+              <thead><tr><th>Staff</th><th>Shift</th><th>Check in</th><th>Check out</th><th>Hours</th><th>Status</th></tr></thead>
+              <tbody>
+              <% staff.forEach(function(s) {
+                   var a = byUser[String(s._id)]; var sh = shiftOf[String(s._id)] || [];
+                   var st = a && a.checkOut ? 'Done' : (a && a.checkIn ? 'On duty' : (date === today ? 'Not in yet' : 'Absent')); %>
+                <tr>
+                  <td><strong><%= s.name %></strong></td>
+                  <td class="small"><%= sh.length ? sh.map(function(x){return x.start+'–'+x.end;}).join(', ') : '—' %></td>
+                  <td><%= a && a.checkIn ? fmtTime(a.checkIn) : '—' %></td>
+                  <td><%= a && a.checkOut ? fmtTime(a.checkOut) : '—' %></td>
+                  <td><%= a && a.checkIn && a.checkOut ? ((a.checkOut - a.checkIn) / 3600000).toFixed(1) + ' h' : '—' %></td>
+                  <td><span class="status-badge <%= st === 'On duty' ? 'status-delivered' : (st === 'Absent' ? 'status-cancelled' : 'status-pending') %>"><%= st %></span></td>
+                </tr>
+              <% }); %>
+              <% if (!staff.length) { %><tr><td colspan="6" class="text-muted">No active staff yet.</td></tr><% } %>
+              </tbody>
+            </table></div>
+          </div>
+          <div class="dash-panel">
+            <h6 class="mb-3">Upcoming shifts</h6>
+            <div class="table-responsive"><table class="table-clean w-100">
+              <thead><tr><th>Date</th><th>Staff</th><th>Time</th><th>Note</th><th></th></tr></thead>
+              <tbody>
+                <% shifts.forEach(function(s) { %>
+                  <tr><td><%= s.date %></td><td><%= s.user ? s.user.name : '—' %></td><td><%= s.start %>–<%= s.end %></td><td class="small text-muted"><%= s.note %></td>
+                  <td><form action="<%= basePath %>/shifts/<%= s._id %>/delete" method="POST"><button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form></td></tr>
+                <% }); %>
+                <% if (!shifts.length) { %><tr><td colspan="5" class="text-muted">No upcoming shifts.</td></tr><% } %>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="dash-panel">
+            <h6 class="mb-3">Assign a shift</h6>
+            <form action="<%= basePath %>/shifts" method="POST">
+              <div class="mb-2"><label class="form-label">Staff</label>
+                <select class="form-select" name="userId" required><% staff.forEach(function(s) { %><option value="<%= s._id %>"><%= s.name %></option><% }); %></select></div>
+              <div class="mb-2"><label class="form-label">Date</label><input class="form-control" type="date" name="date" value="<%= date %>" required /></div>
+              <div class="row g-2 mb-2">
+                <div class="col"><label class="form-label">Start</label><input class="form-control" type="time" name="start" value="09:00" required /></div>
+                <div class="col"><label class="form-label">End</label><input class="form-control" type="time" name="end" value="17:00" required /></div>
+              </div>
+              <div class="mb-3"><label class="form-label">Note</label><input class="form-control" name="note" maxlength="100" placeholder="e.g. Packing counter" /></div>
+              <button class="btn btn-brand w-100" type="submit">Add shift</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

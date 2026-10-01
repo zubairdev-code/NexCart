@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../partials/dash-topbar') %>
+    <%- include('../partials/flash') %>
+    <div class="dash-content">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="dash-panel">
+            <h5 class="mb-3">Add staff / manager / admin</h5>
+            <form action="<%= basePath %>/users" method="POST">
+              <div class="mb-2"><label class="form-label">Name</label><input class="form-control" name="name" required /></div>
+              <div class="mb-2"><label class="form-label">Email</label><input class="form-control" type="email" name="email" required /></div>
+              <div class="mb-2"><label class="form-label">Phone</label><input class="form-control" name="phone" /></div>
+              <div class="mb-2"><label class="form-label">Temporary password</label><input class="form-control" type="text" name="password" minlength="8" pattern="^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$" title="At least 8 characters, with a letter, a number, and a special character." data-strength-for="adminPwHint" required /><%- include('../partials/password-hint', { id: 'adminPwHint' }) %></div>
+              <div class="mb-3"><label class="form-label">Role</label>
+                <select class="form-select" name="role">
+                  <option value="staff">Staff</option>
+                  <option value="manager">Manager</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <button class="btn btn-brand w-100" type="submit">Create user</button>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="dash-panel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h5 class="mb-0">All users</h5>
+              <form method="GET" class="d-flex gap-2">
+                <select class="form-select form-select-sm" name="role" onchange="this.form.submit()">
+                  <option value="">All roles</option>
+                  <option value="admin" <%= query.role === 'admin' ? 'selected' : '' %>>Admin</option>
+                  <option value="manager" <%= query.role === 'manager' ? 'selected' : '' %>>Manager</option>
+                  <option value="staff" <%= query.role === 'staff' ? 'selected' : '' %>>Staff</option>
+                  <option value="customer" <%= query.role === 'customer' ? 'selected' : '' %>>Customer</option>
+                </select>
+              </form>
+            </div>
+            <table class="table-clean">
+              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                <% users.forEach(function(u) { %>
+                  <tr>
+                    <td><%= u.name %></td>
+                    <td><%= u.email %></td>
+                    <td>
+                      <form action="<%= basePath %>/users/<%= u._id %>/role" method="POST" class="d-flex gap-1 align-items-center">
+                        <select class="form-select form-select-sm" name="role" style="width:auto;" onchange="this.form.submit()" <%= String(u._id) === String(currentUser._id) ? 'disabled' : '' %>>
+                          <option value="customer" <%= u.role === 'customer' ? 'selected' : '' %>>Customer</option>
+                          <option value="staff" <%= u.role === 'staff' ? 'selected' : '' %>>Staff</option>
+                          <option value="manager" <%= u.role === 'manager' ? 'selected' : '' %>>Manager</option>
+                          <option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Admin</option>
+                        </select>
+                      </form>
+                    </td>
+                    <td><span class="status-badge <%= u.isActive ? 'status-delivered' : 'status-cancelled' %>"><%= u.isActive ? 'Active' : 'Inactive' %></span></td>
+                    <td>
+                      <% if (String(u._id) !== String(currentUser._id)) { %>
+                        <form action="<%= basePath %>/users/<%= u._id %>/toggle-active" method="POST">
+                          <button class="btn btn-outline-brand btn-sm" type="submit"><%= u.isActive ? 'Deactivate' : 'Activate' %></button>
+                        </form>
+                      <% } else { %>
+                        <span class="text-muted" style="font-size:.78rem;">(you)</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

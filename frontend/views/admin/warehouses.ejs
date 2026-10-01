@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../partials/dash-topbar') %>
+    <%- include('../partials/flash') %>
+    <div class="dash-content">
+      <div class="dash-panel-head"><h5>Warehouses</h5></div>
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <div class="dash-panel">
+            <div class="table-responsive"><table class="table-clean w-100">
+              <thead><tr><th>Name</th><th>Code</th><th>Address</th><th>Products</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+              <% warehouses.forEach(function(w) { %>
+                <tr><td><strong><%= w.name %></strong></td><td><%= w.code %></td><td class="small"><%= w.address %></td><td><%= w.productCount %></td>
+                  <td><span class="hiring-status-pill <%= w.isActive ? 'open' : 'closed' %>"><%= w.isActive ? 'Active' : 'Inactive' %></span></td>
+                  <td><form action="<%= basePath %>/warehouses/<%= w._id %>/toggle" method="POST"><button class="btn btn-outline-brand btn-sm"><%= w.isActive ? 'Deactivate' : 'Activate' %></button></form></td>
+                </tr>
+              <% }); %>
+              <% if (!warehouses.length) { %><tr><td colspan="6" class="text-muted">No warehouses yet.</td></tr><% } %>
+              </tbody>
+            </table></div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="dash-panel">
+            <h6 class="mb-3">Add warehouse</h6>
+            <form action="<%= basePath %>/warehouses" method="POST">
+              <div class="mb-2"><label class="form-label">Name *</label><input class="form-control" name="name" required /></div>
+              <div class="mb-2"><label class="form-label">Code</label><input class="form-control" name="code" placeholder="e.g. WH1" /></div>
+              <div class="mb-3"><label class="form-label">Address</label><input class="form-control" name="address" /></div>
+              <button class="btn btn-brand w-100" type="submit">Add</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

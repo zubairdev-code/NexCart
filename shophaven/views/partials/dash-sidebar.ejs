@@ -1,0 +1,33 @@
+<aside class="dash-sidebar" id="dashSidebar">
+  <a href="<%= basePath %>" class="brand brand-light"><%= storeName %></a>
+  <span class="dash-role-pill"><%= dashboardRole %> panel</span>
+  <nav class="dash-nav">
+    <a href="<%= basePath %>" class="<%= currentPath === basePath ? 'active' : '' %>"><i class="fa-solid fa-gauge"></i> Dashboard</a>
+    <a href="<%= basePath %>/products" class="<%= currentPath.includes('/products') ? 'active' : '' %>"><i class="fa-solid fa-box"></i> Products</a>
+    <% if (dashboardRole !== 'staff') { %>
+      <a href="<%= basePath %>/categories" class="<%= currentPath.includes('/categories') ? 'active' : '' %>"><i class="fa-solid fa-tags"></i> Categories</a>
+    <% } %>
+    <a href="<%= basePath %>/inventory" class="<%= currentPath.includes('/inventory') ? 'active' : '' %>"><i class="fa-solid fa-warehouse"></i> Inventory</a>
+    <a href="<%= basePath %>/orders" class="<%= currentPath.includes('/orders') ? 'active' : '' %>"><i class="fa-solid fa-receipt"></i> Orders</a>
+    <a href="<%= basePath %>/customers" class="<%= currentPath.includes('/customers') ? 'active' : '' %>"><i class="fa-solid fa-users"></i> Customers</a>
+    <% if (dashboardRole !== 'staff') { %>
+      <a href="<%= basePath %>/reviews" class="<%= currentPath.includes('/reviews') ? 'active' : '' %>"><i class="fa-solid fa-star"></i> Reviews</a>
+      <a href="<%= basePath %>/comments" class="<%= currentPath.includes('/comments') ? 'active' : '' %>"><i class="fa-solid fa-comments"></i> Comments</a>
+      <a href="<%= basePath %>/reports" class="<%= currentPath.includes('/reports') ? 'active' : '' %>"><i class="fa-solid fa-chart-line"></i> Sales &amp; reports</a>
+      <a href="<%= basePath %>/hiring" class="<%= currentPath.includes('/hiring') ? 'active' : '' %>"><i class="fa-solid fa-user-plus"></i> Hiring</a>
+    <% } %>
+    <% if (dashboardRole === 'admin') { %>
+      <a href="<%= basePath %>/coupons" class="<%= currentPath.includes('/coupons') ? 'active' : '' %>"><i class="fa-solid fa-ticket"></i> Coupons</a>
+      <a href="<%= basePath %>/users" class="<%= currentPath.includes('/users') ? 'active' : '' %>"><i class="fa-solid fa-user-gear"></i> Users &amp; staff</a>
+      <a href="<%= basePath %>/activity" class="<%= currentPath.includes('/activity') ? 'active' : '' %>"><i class="fa-solid fa-clock-rotate-left"></i> Activity log</a>
+      <a href="<%= basePath %>/settings" class="<%= currentPath.includes('/settings') ? 'active' : '' %>"><i class="fa-solid fa-gear"></i> Settings</a>
+    <% } %>
+    <a href="<%= basePath %>/notifications" class="<%= currentPath.includes('/notifications') ? 'active' : '' %>"><i class="fa-solid fa-bell"></i> Notifications</a>
+    <a href="/"><i class="fa-solid fa-store"></i> View storefront</a>
+    <form action="/auth/logout" method="POST">
+      <button type="submit" style="all:unset;display:flex;align-items:center;gap:.7rem;padding:.6rem 1.25rem;font-size:.87rem;font-weight:500;color:#b9c0cf;cursor:pointer;width:100%;">
+        <i class="fa-solid fa-arrow-right-from-bracket" style="width:18px;"></i> Log out
+      </button>
+    </form>
+  </nav>
+</aside>

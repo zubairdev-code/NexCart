@@ -1,0 +1,65 @@
+<!-- "We're hiring" popup: shown once per browser session (see public/js/main.js) whenever at least
+     one position is open (manual switch ON and, if scheduled, inside its date window). -->
+<div class="modal fade hiring-modal" id="hiringModal" tabindex="-1" aria-hidden="true" aria-labelledby="hiringModalLabel">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header hiring-modal-header">
+        <div>
+          <span class="badge-hiring"><i class="fa-solid fa-briefcase"></i> We're hiring</span>
+          <h5 class="modal-title mt-2 mb-0" id="hiringModalLabel"><%= hiringPostings.length === 1 ? hiringPostings[0].title : hiringPostings.length + ' open positions' %></h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+
+        <!-- Step 1: job cards (one per open position) -->
+        <div id="hiringInfoView">
+          <% hiringPostings.forEach(function(p) { %>
+            <div class="hiring-job-card mb-3">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <h6 class="mb-2"><%= p.title %></h6>
+                <button type="button" class="btn btn-brand btn-sm hiring-apply-btn" data-id="<%= p._id %>" data-title="<%= p.title %>">Apply</button>
+              </div>
+              <div class="hiring-meta">
+                <span><i class="fa-solid fa-clock"></i> <%= p.employmentType.replace('-', ' ') %></span>
+                <% if (p.location) { %><span><i class="fa-solid fa-location-dot"></i> <%= p.location %></span><% } %>
+                <% if (p.endDate) { %><span><i class="fa-solid fa-hourglass-half"></i> Apply before <%= fmtDateTime(p.endDate) %></span><% } %>
+              </div>
+              <% if (p.description) { %><p class="mb-0 mt-2"><%= p.description %></p><% } %>
+              <% if (p.requirements) { %>
+                <h6 class="mt-3 mb-1" style="font-size:.85rem;">What we're looking for</h6>
+                <p class="mb-0 text-muted small"><%= p.requirements %></p>
+              <% } %>
+            </div>
+          <% }); %>
+          <button type="button" class="btn btn-outline-brand w-100" data-bs-dismiss="modal">Maybe later</button>
+        </div>
+
+        <!-- Step 2: application form (hidden until "Apply" is clicked) -->
+        <form id="hiringApplyForm" action="/careers/apply" method="POST" enctype="multipart/form-data" style="display:none;">
+          <input type="hidden" name="postingId" id="hiringPostingId" />
+          <div class="alert alert-light border py-2 small">Applying for: <strong id="hiringApplyingFor"></strong></div>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Full name *</label><input class="form-control" name="name" required value="<%= currentUser ? currentUser.name : '' %>" /></div>
+            <div class="col-md-6"><label class="form-label">Email *</label><input class="form-control" type="email" name="email" required value="<%= currentUser ? currentUser.email : '' %>" /></div>
+            <div class="col-md-6"><label class="form-label">Phone *</label><input class="form-control" name="phone" required value="<%= currentUser && currentUser.phone ? currentUser.phone : '' %>" /></div>
+            <div class="col-md-6"><label class="form-label">Address</label><input class="form-control" name="address" placeholder="City, area..." /></div>
+            <div class="col-md-6"><label class="form-label">Experience</label><input class="form-control" name="experience" placeholder="e.g. 2 years retail" /></div>
+            <div class="col-md-6"><label class="form-label">Education</label><input class="form-control" name="education" placeholder="e.g. BBA, Intermediate..." /></div>
+            <div class="col-12"><label class="form-label">Cover letter / message</label><textarea class="form-control" name="coverLetter" rows="3" placeholder="Tell us why you'd be a good fit..."></textarea></div>
+            <div class="col-12">
+              <label class="form-label">Upload CV / Resume *</label>
+              <input class="form-control" type="file" name="cv" accept=".pdf,.doc,.docx" required />
+              <div class="form-text">PDF or Word document, max 4MB.</div>
+            </div>
+          </div>
+          <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-brand flex-fill"><i class="fa-solid fa-paper-plane"></i> Submit application</button>
+            <button type="button" class="btn btn-outline-brand" id="hiringBackBtn">Back</button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</div>

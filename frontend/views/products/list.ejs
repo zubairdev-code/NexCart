@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<div class="container page-header">
+  <div class="breadcrumb-trail"><a href="/">Home</a> / Shop</div>
+  <h1><%= query.q ? 'Search results for "' + query.q + '"' : 'Shop all products' %></h1>
+</div>
+
+<div class="container pb-5">
+  <div class="row g-4">
+    <div class="col-lg-3">
+      <form class="filter-panel" method="GET" action="/products" id="filterForm">
+        <% if (query.q) { %><input type="hidden" name="q" value="<%= query.q %>" /><% } %>
+        <h6>Category</h6>
+        <% categories.forEach(function(c) { %>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="category" value="<%= c._id %>" id="cat<%= c._id %>" <%= query.category == c._id ? 'checked' : '' %> onchange="document.getElementById('filterForm').submit()" />
+            <label class="form-check-label" for="cat<%= c._id %>"><%= c.name %></label>
+          </div>
+        <% }); %>
+
+        <h6>Brand</h6>
+        <% brands.forEach(function(b) { %>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="brand" value="<%= b %>" id="brand<%= b.replace(/\s/g,'') %>" <%= [].concat(query.brand||[]).includes(b) ? 'checked' : '' %> onchange="document.getElementById('filterForm').submit()" />
+            <label class="form-check-label" for="brand<%= b.replace(/\s/g,'') %>"><%= b %></label>
+          </div>
+        <% }); %>
+
+        <h6>Price range</h6>
+        <div class="d-flex gap-2">
+          <input class="form-control form-control-sm" type="number" name="minPrice" placeholder="Min" value="<%= query.minPrice || '' %>" />
+          <input class="form-control form-control-sm" type="number" name="maxPrice" placeholder="Max" value="<%= query.maxPrice || '' %>" />
+        </div>
+
+        <h6>Rating</h6>
+        <% [4,3,2,1].forEach(function(r) { %>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="rating" value="<%= r %>" id="rating<%= r %>" <%= query.rating == r ? 'checked' : '' %> onchange="document.getElementById('filterForm').submit()" />
+            <label class="form-check-label" for="rating<%= r %>"><%= r %>★ &amp; up</label>
+          </div>
+        <% }); %>
+
+        <% if (colors.length) { %>
+        <h6>Color</h6>
+        <div class="swatch-row">
+          <% colors.forEach(function(c) { %>
+            <label class="swatch-chip <%= [].concat(query.color||[]).includes(c) ? 'active' : '' %>">
+              <input type="checkbox" name="color" value="<%= c %>" style="display:none;" <%= [].concat(query.color||[]).includes(c) ? 'checked' : '' %> onchange="this.closest('form').submit()" /> <%= c %>
+            </label>
+          <% }); %>
+        </div>
+        <% } %>
+
+        <% if (sizes.length) { %>
+        <h6>Size</h6>
+        <div class="swatch-row">
+          <% sizes.forEach(function(s) { %>
+            <label class="swatch-chip <%= [].concat(query.size||[]).includes(s) ? 'active' : '' %>">
+              <input type="checkbox" name="size" value="<%= s %>" style="display:none;" <%= [].concat(query.size||[]).includes(s) ? 'checked' : '' %> onchange="this.closest('form').submit()" /> <%= s %>
+            </label>
+          <% }); %>
+        </div>
+        <% } %>
+
+        <h6>Availability &amp; deals</h6>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="availability" value="in" id="availIn" <%= query.availability === 'in' ? 'checked' : '' %> onchange="document.getElementById('filterForm').submit()" />
+          <label class="form-check-label" for="availIn">In stock only</label>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="discount" value="1" id="discountOnly" <%= query.discount === '1' ? 'checked' : '' %> onchange="document.getElementById('filterForm').submit()" />
+          <label class="form-check-label" for="discountOnly">On sale</label>
+        </div>
+
+        <div class="d-flex gap-2 mt-3">
+          <button class="btn btn-brand btn-sm flex-fill" type="submit">Apply</button>
+          <a class="btn btn-outline-brand btn-sm flex-fill" href="/products<%= query.q ? '?q=' + query.q : '' %>">Clear</a>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-9">
+      <div class="listing-toolbar">
+        <span class="result-count"><%= total %> product<%= total === 1 ? '' : 's' %> found</span>
+        <form method="GET" action="/products" class="d-flex align-items-center gap-2">
+          <% Object.keys(query).forEach(function(k) { if (k !== 'sort') { [].concat(query[k]).forEach(function(v) { %><input type="hidden" name="<%= k %>" value="<%= v %>" /><% }); } }); %>
+          <label class="form-label mb-0" style="font-size:.85rem;">Sort:</label>
+          <select class="form-select form-select-sm" name="sort" onchange="this.form.submit()" style="width:auto;">
+            <option value="newest" <%= query.sort === 'newest' || !query.sort ? 'selected' : '' %>>Newest</option>
+            <option value="price_asc" <%= query.sort === 'price_asc' ? 'selected' : '' %>>Price: Low to High</option>
+            <option value="price_desc" <%= query.sort === 'price_desc' ? 'selected' : '' %>>Price: High to Low</option>
+            <option value="best_selling" <%= query.sort === 'best_selling' ? 'selected' : '' %>>Best selling</option>
+            <option value="rating" <%= query.sort === 'rating' ? 'selected' : '' %>>Highest rated</option>
+            <option value="discount" <%= query.sort === 'discount' ? 'selected' : '' %>>Biggest discount</option>
+          </select>
+        </form>
+      </div>
+
+      <% if (products.length === 0) { %>
+        <div class="empty-state">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <h5>No products matched your search</h5>
+          <p>Try adjusting your filters or search for something else.</p>
+        </div>
+      <% } else { %>
+        <div class="product-grid">
+          <% products.forEach(function(p) { %><%- include('../partials/product-card', { product: p }) %><% }); %>
+        </div>
+        <% var baseUrl = '/products?' + Object.keys(query).filter(function(k){return k!=='page';}).map(function(k){ return [].concat(query[k]).map(function(v){ return k+'='+encodeURIComponent(v); }).join('&'); }).join('&'); %>
+        <%- include('../partials/pagination', { page, totalPages, baseUrl }) %>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

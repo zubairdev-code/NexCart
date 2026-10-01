@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../../partials/dash-topbar') %>
+    <%- include('../../partials/flash') %>
+    <div class="dash-content">
+      <div class="dash-panel-head">
+        <h5>Applications (<%= total %>)</h5>
+        <a href="<%= basePath %>/hiring" class="btn btn-outline-brand btn-sm"><i class="fa-solid fa-gear"></i> Hiring settings</a>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-sm <%= !query.status ? 'btn-brand' : 'btn-outline-brand' %>" href="<%= basePath %>/hiring/applications">All</a>
+        <% statuses.forEach(function(s) { %>
+          <a class="btn btn-sm <%= query.status === s ? 'btn-brand' : 'btn-outline-brand' %> text-capitalize" href="<%= basePath %>/hiring/applications?status=<%= s %>"><%= s %> (<%= statusCounts[s] || 0 %>)</a>
+        <% }); %>
+      </div>
+
+      <div class="dash-panel">
+        <form class="row g-2 mb-3" method="GET">
+          <% if (query.status) { %><input type="hidden" name="status" value="<%= query.status %>" /><% } %>
+          <div class="col-md-5"><input class="form-control form-control-sm" name="q" placeholder="Search name, email, phone, position..." value="<%= query.q || '' %>" /></div>
+          <div class="col-md-2"><button class="btn btn-outline-brand btn-sm w-100" type="submit">Search</button></div>
+        </form>
+
+        <% if (applications.length === 0) { %>
+          <div class="empty-state"><i class="fa-solid fa-inbox"></i><p class="mb-0">No applications found.</p></div>
+        <% } else { %>
+        <div class="table-responsive">
+          <table class="table-clean w-100">
+            <thead><tr><th>Applicant</th><th>Position</th><th>Contact</th><th>Applied</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              <% applications.forEach(function(a) { %>
+                <tr>
+                  <td><strong><%= a.name %></strong><div class="text-muted small"><%= a.experience || '' %></div></td>
+                  <td><%= a.position || '—' %></td>
+                  <td><div><%= a.email %></div><div class="text-muted small"><%= a.phone %></div></td>
+                  <td><%= new Date(a.createdAt).toLocaleDateString() %></td>
+                  <td><span class="status-badge status-<%= a.status %>"><%= a.status %></span></td>
+                  <td><a class="btn btn-outline-brand btn-sm" href="<%= basePath %>/hiring/applications/<%= a._id %>">Review</a></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <% var baseUrl = basePath + '/hiring/applications?' + Object.keys(query).filter(function(k){return k!=='page';}).map(function(k){return k+'='+encodeURIComponent(query[k]);}).join('&'); %>
+        <%- include('../../partials/pagination', { page, totalPages, baseUrl }) %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

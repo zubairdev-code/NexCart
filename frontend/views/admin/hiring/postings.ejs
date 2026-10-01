@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../../partials/dash-topbar') %>
+    <%- include('../../partials/flash') %>
+    <div class="dash-content">
+      <div class="dash-panel-head">
+        <h5>Hiring — positions</h5>
+        <div class="d-flex gap-2">
+          <a href="<%= basePath %>/hiring/applications" class="btn btn-outline-brand btn-sm"><i class="fa-solid fa-inbox"></i> Applications<% if (pendingCount > 0) { %> <span class="badge bg-warning text-dark"><%= pendingCount %> new</span><% } %></a>
+          <a href="<%= basePath %>/hiring/postings/new" class="btn btn-brand btn-sm"><i class="fa-solid fa-plus"></i> New position</a>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-4"><div class="dash-panel text-center mb-0"><div class="text-muted small">Total applications</div><div class="fw-bold" style="font-size:1.6rem;"><%= totalCount %></div></div></div>
+        <div class="col-md-4"><div class="dash-panel text-center mb-0"><div class="text-muted small">Waiting for review</div><div class="fw-bold" style="font-size:1.6rem;"><%= pendingCount %></div></div></div>
+        <div class="col-md-4"><div class="dash-panel text-center mb-0"><div class="text-muted small">Hired</div><div class="fw-bold" style="font-size:1.6rem;"><%= hiredCount %></div></div></div>
+      </div>
+
+      <div class="dash-panel">
+        <p class="text-muted small">Every position has its own switch and optional schedule. All positions that are live show up in the popup on the website.</p>
+        <% if (postings.length === 0) { %>
+          <div class="empty-state"><i class="fa-solid fa-briefcase"></i><p class="mb-0">No positions yet. Click "New position" to start hiring.</p></div>
+        <% } else { %>
+        <div class="table-responsive">
+          <table class="table-clean w-100">
+            <thead><tr><th>Position</th><th>Type</th><th>Schedule</th><th>Applications</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              <% postings.forEach(function(p) { %>
+              <tr>
+                <td><strong><%= p.title %></strong><div class="text-muted small"><%= p.location || '' %></div></td>
+                <td class="text-capitalize"><%= p.employmentType.replace('-', ' ') %></td>
+                <td class="small">
+                  <% if (p.startDate || p.endDate) { %>
+                    <%= p.startDate ? fmtDateTime(p.startDate) : 'now' %> → <%= p.endDate ? fmtDateTime(p.endDate) : 'no end' %>
+                  <% } else { %><span class="text-muted">No schedule</span><% } %>
+                </td>
+                <td><a href="<%= basePath %>/hiring/applications?posting=<%= p._id %>"><%= p.applications %></a></td>
+                <td>
+                  <span class="hiring-status-pill <%= p.live ? 'open' : 'closed' %>"><i class="fa-solid fa-circle" style="font-size:.5rem;"></i>
+                    <%= p.live ? 'Live now' : (p.isOpen ? 'Switch ON (waiting for schedule)' : 'Off') %></span>
+                </td>
+                <td class="text-nowrap">
+                  <form action="<%= basePath %>/hiring/postings/<%= p._id %>/toggle" method="POST" class="d-inline"><button class="btn btn-outline-brand btn-sm"><%= p.isOpen ? 'Turn off' : 'Turn on' %></button></form>
+                  <a class="btn btn-outline-brand btn-sm" href="<%= basePath %>/hiring/postings/<%= p._id %>/edit">Edit</a>
+                  <form action="<%= basePath %>/hiring/postings/<%= p._id %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Delete this position? Its applications stay saved.');"><button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form>
+                </td>
+              </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<footer class="site-footer">
+  <div class="container footer-grid">
+    <div class="footer-col footer-brand">
+      <div class="brand brand-light"><%= storeName %></div>
+      <p><%= t('footer.tagline') %></p>
+      <% if (typeof storeEmail !== 'undefined' && storeEmail) { %>
+        <p class="mb-1"><i class="fa-solid fa-envelope me-2"></i><a href="mailto:<%= storeEmail %>"><%= storeEmail %></a></p>
+      <% } %>
+      <% if (typeof storePhone !== 'undefined' && storePhone) { %>
+        <p class="mb-1"><i class="fa-solid fa-phone me-2"></i><a href="tel:<%= storePhone %>"><%= storePhone %></a></p>
+      <% } %>
+      <% if (typeof storeAddress !== 'undefined' && storeAddress) { %>
+        <p class="mb-0"><i class="fa-solid fa-location-dot me-2"></i><%= storeAddress %></p>
+      <% } %>
+      <div class="social-icons">
+        <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="#"><i class="fa-brands fa-instagram"></i></a>
+        <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+        <a href="#"><i class="fa-brands fa-youtube"></i></a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h6><%= t('footer.customer_service') %></h6>
+      <a href="/products"><%= t('footer.shop_all') %></a>
+      <a href="/orders/track"><%= t('footer.track_order') %></a>
+      <a href="#"><%= t('footer.shipping_info') %></a>
+      <a href="#"><%= t('footer.returns') %></a>
+      <a href="#"><%= t('footer.faq') %></a>
+    </div>
+    <div class="footer-col">
+      <h6><%= t('footer.company') %></h6>
+      <a href="#"><%= t('footer.about') %></a>
+      <a href="#"><%= t('footer.contact') %></a>
+      <a href="/careers">Careers</a>
+      <a href="#"><%= t('footer.privacy') %></a>
+      <a href="#"><%= t('footer.terms') %></a>
+    </div>
+    <div class="footer-col">
+      <h6><%= t('footer.newsletter_title') %></h6>
+      <p><%= t('footer.newsletter_text') %></p>
+      <form class="newsletter-form" onsubmit="event.preventDefault(); this.querySelector('button').textContent='Subscribed!';">
+        <input type="email" required placeholder="you@example.com" />
+        <button type="submit"><%= t('footer.newsletter_button') %></button>
+      </form>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="container d-flex flex-wrap justify-content-between gap-2">
+      <span>&copy; <%= new Date().getFullYear() %> <%= storeName %>. <%= t('footer.rights') %></span>
+      <span>Built as a demo full-stack marketplace.</span>
+    </div>
+  </div>
+</footer>
+
+<!-- AI shopping assistant -->
+<div id="chatWidget" class="chat-widget">
+  <button type="button" id="chatToggle" class="chat-toggle-btn" aria-label="Chat with us">
+    <i class="fa-solid fa-comment-dots"></i>
+  </button>
+  <div id="chatPanel" class="chat-panel">
+    <div class="chat-panel-head">
+      <div>
+        <strong><%= storeName %> Assistant</strong>
+        <div class="chat-panel-sub">Ask about products, shipping, or orders</div>
+      </div>
+      <button type="button" id="chatClose" class="chat-close-btn" aria-label="Close chat"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="chatMessages" class="chat-messages"></div>
+    <form id="chatForm" class="chat-input-row">
+      <input type="text" id="chatInput" placeholder="Type a message…" autocomplete="off" maxlength="500" />
+      <button type="submit" id="chatSend"><i class="fa-solid fa-paper-plane"></i></button>
+    </form>
+  </div>
+</div>
+
+<!-- "We're hiring" popup — shown to every visitor (customer or staff/manager/admin
+     browsing the storefront) once per session when hiring is currently open. -->
+<% if (typeof hiringOpen !== 'undefined' && hiringOpen && typeof suppressHiringPopup === 'undefined') { %>
+  <%- include('hiring-popup', { hiringPostings }) %>
+<% } %>

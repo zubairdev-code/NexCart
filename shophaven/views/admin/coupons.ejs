@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../partials/dash-topbar') %>
+    <%- include('../partials/flash') %>
+    <div class="dash-content">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <div class="dash-panel">
+            <h5 class="mb-3">Create coupon</h5>
+            <form action="<%= basePath %>/coupons" method="POST">
+              <div class="mb-2"><label class="form-label">Code</label><input class="form-control text-uppercase" name="code" required /></div>
+              <div class="mb-2"><label class="form-label">Discount type</label>
+                <select class="form-select" name="discountType">
+                  <option value="percentage">Percentage (%)</option>
+                  <option value="fixed">Fixed amount ($)</option>
+                </select>
+              </div>
+              <div class="mb-2"><label class="form-label">Discount value</label><input class="form-control" type="number" step="0.01" name="discountValue" required /></div>
+              <div class="mb-2"><label class="form-label">Minimum order amount</label><input class="form-control" type="number" step="0.01" name="minOrderAmount" value="0" /></div>
+              <div class="mb-2"><label class="form-label">Max discount (optional)</label><input class="form-control" type="number" step="0.01" name="maxDiscount" /></div>
+              <div class="mb-2"><label class="form-label">Expiry date</label><input class="form-control" type="date" name="expiryDate" required /></div>
+              <div class="mb-3"><label class="form-label">Usage limit</label><input class="form-control" type="number" name="usageLimit" value="100" /></div>
+              <button class="btn btn-brand w-100" type="submit">Create coupon</button>
+            </form>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="dash-panel">
+            <h5 class="mb-3">All coupons</h5>
+            <table class="table-clean">
+              <thead><tr><th>Code</th><th>Discount</th><th>Min order</th><th>Used</th><th>Expires</th><th>Status</th><th></th></tr></thead>
+              <tbody>
+                <% coupons.forEach(function(c) { %>
+                  <tr>
+                    <td><strong><%= c.code %></strong></td>
+                    <td><%= c.discountType === 'percentage' ? c.discountValue + '%' : '$' + money(c.discountValue) %></td>
+                    <td><%= currencySymbol %><%= money(c.minOrderAmount) %></td>
+                    <td><%= c.usedCount %> / <%= c.usageLimit %></td>
+                    <td><%= new Date(c.expiryDate).toLocaleDateString() %></td>
+                    <td><span class="status-badge <%= c.isActive ? 'status-delivered' : 'status-cancelled' %>"><%= c.isActive ? 'Active' : 'Inactive' %></span></td>
+                    <td class="d-flex gap-1">
+                      <form action="<%= basePath %>/coupons/<%= c._id %>/toggle-active" method="POST">
+                        <button class="btn btn-outline-brand btn-sm" type="submit"><%= c.isActive ? 'Disable' : 'Enable' %></button>
+                      </form>
+                      <form action="<%= basePath %>/coupons/<%= c._id %>?_method=DELETE" method="POST" data-confirm="Delete this coupon?">
+                        <button class="btn btn-danger-soft btn-sm" type="submit"><i class="fa-solid fa-trash"></i></button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }); %>
+              </tbody>
+            </table>
+            <% if (!coupons.length) { %><p class="text-muted mb-0">No coupons yet.</p><% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

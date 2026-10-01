@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<%- include('../partials/navbar') %>
+<%- include('../partials/flash') %>
+
+<div class="container page-header">
+  <div class="breadcrumb-trail"><a href="/">Home</a> / My reviews</div>
+  <h1>My reviews</h1>
+</div>
+
+<div class="container pb-5">
+  <div class="row g-4">
+    <div class="col-lg-3"><%- include('../partials/account-sidebar', { active: 'reviews' }) %></div>
+    <div class="col-lg-9">
+      <% if (!reviews.length) { %>
+        <div class="empty-state">
+          <i class="fa-solid fa-star"></i>
+          <h5>You haven't written any reviews yet</h5>
+          <p>Reviews you write for delivered orders will appear here.</p>
+        </div>
+      <% } else { %>
+        <div class="dash-panel">
+          <% reviews.forEach(function(r) { %>
+            <div class="review-card">
+              <div class="d-flex justify-content-between">
+                <a href="/products/<%= r.product.slug %>" style="font-weight:600;"><%= r.product.name %></a>
+                <span class="text-muted" style="font-size:.8rem;"><%= new Date(r.createdAt).toLocaleDateString() %></span>
+              </div>
+              <div class="review-stars mb-1"><% for (let i=1;i<=5;i++){ %><i class="<%= i<=r.rating?'fa-solid':'fa-regular' %> fa-star"></i><% } %></div>
+              <p class="mb-1 fw-semibold"><%= r.title %></p>
+              <p class="mb-1"><%= r.text %></p>
+              <form action="/reviews/<%= r._id %>/delete" method="POST" data-confirm="Delete this review?">
+                <button class="btn btn-link btn-sm text-danger p-0" type="submit">Delete</button>
+              </form>
+            </div>
+          <% }); %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'en' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'ltr' %>" data-theme="<%= typeof theme !== 'undefined' ? theme : 'light' %>">
+<head><%- include('../partials/head') %></head>
+<body>
+<div class="dash-body">
+  <%- include('../partials/dash-sidebar') %>
+  <div class="dash-main">
+    <%- include('../partials/dash-topbar') %>
+    <%- include('../partials/flash') %>
+    <div class="dash-content">
+      <div class="dash-panel-head"><h5>Returns &amp; refunds</h5></div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-sm <%= !query.status ? 'btn-brand' : 'btn-outline-brand' %>" href="<%= basePath %>/returns">All</a>
+        <% ['requested','approved','rejected','refunded'].forEach(function(s) { %>
+          <a class="btn btn-sm <%= query.status === s ? 'btn-brand' : 'btn-outline-brand' %> text-capitalize" href="<%= basePath %>/returns?status=<%= s %>"><%= s %></a>
+        <% }); %>
+      </div>
+      <div class="dash-panel">
+        <% if (!requests.length) { %><div class="empty-state"><i class="fa-solid fa-rotate-left"></i><p class="mb-0">No return requests.</p></div><% } else { %>
+        <div class="table-responsive"><table class="table-clean w-100">
+          <thead><tr><th>Order</th><th>Customer</th><th>Reason</th><th>Requested</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          <% requests.forEach(function(r) { %>
+            <tr>
+              <td><%= r.order ? r.order.orderNumber : '—' %></td>
+              <td><%= r.customer ? r.customer.name : '—' %></td>
+              <td class="small"><%= r.reason %></td>
+              <td><%= new Date(r.createdAt).toLocaleDateString() %></td>
+              <td><span class="status-badge status-<%= r.status === 'requested' ? 'pending' : (r.status === 'refunded' ? 'delivered' : (r.status === 'rejected' ? 'cancelled' : 'shortlisted')) %>"><%= r.status %></span></td>
+              <td>
+                <% if (r.status === 'requested') { %>
+                <form action="<%= basePath %>/returns/<%= r._id %>/decide" method="POST" class="d-flex gap-1 flex-wrap align-items-center">
+                  <select class="form-select form-select-sm" name="status" style="width:auto;">
+                    <option value="approved">Approve</option>
+                    <option value="refunded">Refund now</option>
+                    <option value="rejected">Reject</option>
+                  </select>
+                  <input class="form-control form-control-sm" name="refundAmount" type="number" step="0.01" placeholder="Refund $" style="width:100px;" />
+                  <input class="form-control form-control-sm" name="adminNote" placeholder="Note (optional)" style="width:160px;" />
+                  <button class="btn btn-outline-brand btn-sm">Save</button>
+                </form>
+                <% } else { %><span class="text-muted small"><%= r.adminNote %></span><% } %>
+              </td>
+            </tr>
+          <% }); %>
+          </tbody>
+        </table></div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>
