@@ -128,13 +128,7 @@ Visit **http://localhost:3000**.
 
 All demo accounts use the password: **`Passw0rd!`**
 
-| Role      | Email                     |
-|-----------|----------------------------|
-| Admin     | admin@veylo.example         |
-| Manager   | manager@veylo.example       |
-| Staff     | staff@veylo.example         |
-| Customer  | customer@veylo.example      |
-| Customer  | jordan@veylo.example        |
+
 
 Admin/manager/staff are redirected to their dashboard on login; customers land on the storefront.
 
