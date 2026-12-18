@@ -124,13 +124,8 @@ Visit **http://localhost:3000**.
 
 ---
 
-## 4. Demo login credentials
-
-All demo accounts use the password: **`Passw0rd!`**
 
 
-
-Admin/manager/staff are redirected to their dashboard on login; customers land on the storefront.
 
 ---
 
