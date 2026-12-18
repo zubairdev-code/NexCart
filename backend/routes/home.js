@@ -53,7 +53,7 @@ router.get('/', async (req, res, next) => {
     ]);
 
     res.render('home', {
-      title: 'Veylo — Shop smarter',
+      title: `${res.locals.storeName} — Shop smarter`,
       categories,
       featured,
       flashSale,

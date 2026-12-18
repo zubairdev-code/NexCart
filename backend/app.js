@@ -49,7 +49,8 @@ app.locals.appUrl = process.env.APP_URL || '';
 app.locals.lang = 'en';
 app.locals.dir = 'ltr';
 app.locals.theme = 'light';
-app.locals.t = (key, vars) => t(key, 'en', vars);
+app.locals.storeNameEnc = encodeURIComponent(app.locals.storeName).replace(/'/g, '%27');
+app.locals.t = (key, vars) => t(key, 'en', { store: app.locals.storeName, ...vars });
 
 // Security headers. Content-Security-Policy is left off deliberately: this app uses inline
 // <script> blocks and onclick="" handlers throughout the views (product gallery, modals, etc.),
@@ -183,13 +184,32 @@ app.use(async (req, res, next) => {
   const lang = SUPPORTED_LANGS.includes(req.session.lang) ? req.session.lang : 'en';
   res.locals.lang = lang;
   res.locals.dir = lang === 'ur' ? 'rtl' : 'ltr';
-  res.locals.t = (key, vars) => t(key, lang, vars);
+  res.locals.storeNameEnc = encodeURIComponent(res.locals.storeName).replace(/'/g, '%27');
+  res.locals.t = (key, vars) => t(key, lang, { store: res.locals.storeName, ...vars });
 
   // Theme: light (default) or dark, remembered per-session. See /theme/:mode.
   res.locals.theme = req.session.theme === 'dark' ? 'dark' : 'light';
   res.locals.currentPath = req.path;
   res.locals.appUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
   next();
+});
+
+// PWA manifest generated per request so the installed-app name follows Dashboard -> Settings.
+app.get('/manifest.json', (req, res) => {
+  const name = res.locals.storeName;
+  res.type('application/manifest+json').json({
+    name: `${name} — Shop smarter`,
+    short_name: name.length > 12 ? name.slice(0, 12) : name,
+    description: 'Electronics, fashion, home goods and more — fast shipping, easy returns.',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#F5F6F2',
+    theme_color: '#16223A',
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+    ]
+  });
 });
 
 // Language toggle: EN <-> UR, remembered in the session.

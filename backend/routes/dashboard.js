@@ -25,6 +25,7 @@ const Notification = require('../models/Notification');
 const Activity = require('../models/Activity');
 const Setting = require('../models/Setting');
 const { recalcRating } = require('./reviews');
+const { TZ, dateStr } = require('../utils/time');
 
 const PAGE_SIZE = 15;
 
@@ -151,19 +152,44 @@ router.get('/', async (req, res, next) => {
       { $group: { _id: null, total: { $sum: '$total' }, count: { $sum: 1 } } }
     ]);
 
-    const last14 = new Date();
-    last14.setDate(last14.getDate() - 13);
-    const revenueOverTime = await Order.aggregate([
-      { $match: { createdAt: { $gte: last14 } } },
-      {
-        $group: {
-          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
-          revenue: { $sum: '$total' },
-          orders: { $sum: 1 }
-        }
-      },
-      { $sort: { _id: 1 } }
+    // 30 days of daily data (zero-filled) for the dashboard charts + sparklines. Days are bucketed
+    // in the store timezone so "today" matches what the shop owner sees on their clock.
+    const SERIES_DAYS = 30;
+    const seriesStart = new Date();
+    seriesStart.setDate(seriesStart.getDate() - (SERIES_DAYS - 1));
+    seriesStart.setHours(0, 0, 0, 0);
+    const dayKey = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ() } };
+    const [orderSeriesAgg, customerSeriesAgg, productSeriesAgg] = await Promise.all([
+      Order.aggregate([
+        { $match: { createdAt: { $gte: seriesStart } } },
+        { $group: { _id: dayKey, revenue: { $sum: '$total' }, orders: { $sum: 1 } } }
+      ]),
+      User.aggregate([
+        { $match: { role: 'customer', createdAt: { $gte: seriesStart } } },
+        { $group: { _id: dayKey, n: { $sum: 1 } } }
+      ]),
+      Product.aggregate([
+        { $match: { createdAt: { $gte: seriesStart } } },
+        { $group: { _id: dayKey, n: { $sum: 1 } } }
+      ])
     ]);
+    const byDay = (agg, field) => Object.fromEntries(agg.map((d) => [d._id, d[field]]));
+    const revMap = byDay(orderSeriesAgg, 'revenue');
+    const ordMap = byDay(orderSeriesAgg, 'orders');
+    const custMap = byDay(customerSeriesAgg, 'n');
+    const prodMap = byDay(productSeriesAgg, 'n');
+    const series = { dates: [], revenue: [], orders: [], customers: [], products: [] };
+    for (let i = 0; i < SERIES_DAYS; i++) {
+      const d = new Date(seriesStart);
+      d.setDate(d.getDate() + i);
+      const key = dateStr(d);
+      series.dates.push(key);
+      series.revenue.push(Math.round((revMap[key] || 0) * 100) / 100);
+      series.orders.push(ordMap[key] || 0);
+      series.customers.push(custMap[key] || 0);
+      series.products.push(prodMap[key] || 0);
+    }
+    const revenueOverTime = series.dates.map((d, i) => ({ _id: d, revenue: series.revenue[i], orders: series.orders[i] }));
 
     const salesByCategory = await Order.aggregate([
       { $unwind: '$items' },
@@ -180,13 +206,13 @@ router.get('/', async (req, res, next) => {
     const recentOrders = await Order.find()
       .populate('customer', 'name email')
       .sort({ createdAt: -1 })
-      .limit(8)
+      .limit(5)
       .lean();
     const recentCustomers = await User.find({ role: 'customer' }).sort({ createdAt: -1 }).limit(5).lean();
-    const recentReviews = await Review.find().populate('user', 'name').populate('product', 'name').sort({ createdAt: -1 }).limit(5).lean();
+    const recentReviews = await Review.find().populate('user', 'name').populate('product', 'name images').sort({ createdAt: -1 }).limit(5).lean();
     const lowStockProducts = await Product.find({ stock: { $lte: settings.lowStockThreshold } })
       .sort({ stock: 1 })
-      .limit(8)
+      .limit(5)
       .lean();
 
     let assignedOrders = [];
@@ -278,6 +304,7 @@ router.get('/', async (req, res, next) => {
         todayOrders: todaySalesAgg[0]?.count || 0
       },
       revenueOverTime,
+      series,
       salesByCategory,
       topProducts,
       recentOrders,

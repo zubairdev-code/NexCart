@@ -27,7 +27,7 @@
             <% products.forEach(function(p) { %>
               <th>
                 <button class="compare-remove" data-compare-remove="<%= p._id %>" title="Remove from comparison"><i class="fa-solid fa-xmark"></i></button>
-                <img src="<%= (p.images && p.images[0]) || 'https://placehold.co/200x200?text=Veylo' %>" alt="<%= p.name %>" />
+                <img src="<%= (p.images && p.images[0]) || 'https://placehold.co/200x200?text=' + storeNameEnc %>" alt="<%= p.name %>" />
                 <div class="compare-name"><a href="/products/<%= p.slug %>"><%= p.name %></a></div>
               </th>
             <% }); %>

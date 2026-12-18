@@ -19,7 +19,7 @@
   <div class="row g-5">
     <div class="col-lg-6">
       <div class="pd-gallery-main" id="galleryMain">
-        <img id="mainImage" src="<%= product.images[0] || 'https://placehold.co/600x600?text=Veylo' %>" alt="<%= product.name %>" onerror="this.onerror=null;this.src='https://placehold.co/600x600?text=Veylo';" />
+        <img id="mainImage" src="<%= product.images[0] || 'https://placehold.co/600x600?text=' + storeNameEnc %>" alt="<%= product.name %>" onerror="this.onerror=null;this.src='https://placehold.co/600x600?text=<%= storeNameEnc %>';" />
         <span class="pd-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus"></i> Hover to zoom · click to enlarge</span>
       </div>
       <div class="pd-thumbs">
@@ -109,7 +109,7 @@
         <h6><i class="fa-solid fa-layer-group"></i> Frequently bought together</h6>
         <div class="fbt-row">
           <div class="fbt-item">
-            <img src="<%= (product.images && product.images[0]) || 'https://placehold.co/120x120?text=Veylo' %>" />
+            <img src="<%= (product.images && product.images[0]) || 'https://placehold.co/120x120?text=' + storeNameEnc %>" />
             <div class="fbt-item-name">This item</div>
             <div class="fbt-item-price"><%= currencySymbol %><%= money(product.discountPrice || product.price) %></div>
           </div>
@@ -117,7 +117,7 @@
             <span class="fbt-plus">+</span>
             <div class="fbt-item">
               <input type="checkbox" class="fbt-check" data-price="<%= fp.discountPrice || fp.price %>" data-id="<%= fp._id %>" checked />
-              <img src="<%= (fp.images && fp.images[0]) || 'https://placehold.co/120x120?text=Veylo' %>" />
+              <img src="<%= (fp.images && fp.images[0]) || 'https://placehold.co/120x120?text=' + storeNameEnc %>" />
               <div class="fbt-item-name"><a href="/products/<%= fp.slug %>"><%= fp.name %></a></div>
               <div class="fbt-item-price"><%= currencySymbol %><%= money(fp.discountPrice || fp.price) %></div>
             </div>

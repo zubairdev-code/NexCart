@@ -1,10 +1,10 @@
 <div class="product-card">
   <a class="product-card-link" href="/products/<%= product.slug %>">
   <div class="product-card-media">
-    <img src="<%= (product.images && product.images[0]) || 'https://placehold.co/500x500?text=Veylo' %>"
+    <img src="<%= (product.images && product.images[0]) || 'https://placehold.co/500x500?text=' + storeNameEnc %>"
          alt="<%= product.name %>"
          loading="lazy"
-         onerror="this.onerror=null;this.src='https://placehold.co/500x500?text=Veylo';" />
+         onerror="this.onerror=null;this.src='https://placehold.co/500x500?text=<%= storeNameEnc %>';" />
     <% if (product.discountPrice && product.discountPrice < product.price) { %>
       <span class="badge-tag badge-sale">-<%= Math.round(((product.price - product.discountPrice) / product.price) * 100) %>%</span>
     <% } else if (product.isNewArrival) { %>

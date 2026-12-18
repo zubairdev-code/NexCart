@@ -1,9 +1,14 @@
 <aside class="dash-sidebar" id="dashSidebar">
-  <a href="<%= basePath %>" class="brand brand-light"><%= storeName %></a>
-  <span class="dash-role-pill"><%= dashboardRole %> panel</span>
+  <a href="<%= basePath %>" class="dash-brand">
+    <span class="dash-brand-logo"><i class="fa-solid fa-cart-shopping"></i></span>
+    <span class="dash-brand-text">
+      <span class="dash-brand-name"><%= storeName %></span>
+      <span class="dash-brand-sub"><%= dashboardRole %> Panel</span>
+    </span>
+  </a>
   <nav class="dash-nav">
     <a href="<%= basePath %>" class="<%= currentPath === basePath ? 'active' : '' %>"><i class="fa-solid fa-gauge"></i> Dashboard</a>
-    <a href="<%= basePath %>/products" class="<%= currentPath.includes('/products') ? 'active' : '' %>"><i class="fa-solid fa-box"></i> Products</a>
+    <a href="<%= basePath %>/products" class="<%= currentPath.includes('/products') && !currentPath.includes('/products/import') ? 'active' : '' %>"><i class="fa-solid fa-box"></i> Products</a>
     <% if (dashboardRole !== 'staff') { %>
       <a href="<%= basePath %>/categories" class="<%= currentPath.includes('/categories') ? 'active' : '' %>"><i class="fa-solid fa-tags"></i> Categories</a>
     <% } %>
@@ -36,9 +41,18 @@
     <a href="<%= basePath %>/notifications" class="<%= currentPath.includes('/notifications') ? 'active' : '' %>"><i class="fa-solid fa-bell"></i> Notifications</a>
     <a href="/"><i class="fa-solid fa-store"></i> View storefront</a>
     <form action="/auth/logout" method="POST">
-      <button type="submit" style="all:unset;display:flex;align-items:center;gap:.7rem;padding:.6rem 1.25rem;font-size:.87rem;font-weight:500;color:#b9c0cf;cursor:pointer;width:100%;">
-        <i class="fa-solid fa-arrow-right-from-bracket" style="width:18px;"></i> Log out
+      <button type="submit" class="dash-logout-btn">
+        <i class="fa-solid fa-arrow-right-from-bracket"></i> Log out
       </button>
     </form>
   </nav>
+  <div class="dash-promo">
+    <div class="dash-promo-icon"><i class="fa-solid fa-rocket"></i></div>
+    <div class="dash-promo-title">Build Better,<br>Sell More</div>
+    <a href="/" class="dash-promo-btn" target="_blank" rel="noopener"><span><%= storeName %></span> <i class="fa-solid fa-arrow-right"></i></a>
+  </div>
+  <div class="dash-copy">
+    <i class="fa-solid fa-heart"></i>
+    <span>&copy; <%= new Date().getFullYear() %> <%= storeName %><br>All rights reserved.</span>
+  </div>
 </aside>

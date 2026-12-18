@@ -19,7 +19,7 @@
     <div class="hero-visual">
       <% if (flashSale[0]) { %>
         <a href="/products/<%= flashSale[0].slug %>" class="hero-spotlight">
-          <img src="<%= flashSale[0].images[0] %>" alt="<%= flashSale[0].name %>" onerror="this.onerror=null;this.src='https://placehold.co/600x600?text=Veylo';" />
+          <img src="<%= flashSale[0].images[0] %>" alt="<%= flashSale[0].name %>" onerror="this.onerror=null;this.src='https://placehold.co/600x600?text=<%= storeNameEnc %>';" />
           <div class="hero-spotlight-tag">
             <strong>-<%= Math.round(((flashSale[0].price - flashSale[0].discountPrice) / flashSale[0].price) * 100) %>%</strong>
             <span><%= flashSale[0].name %></span>
@@ -39,7 +39,7 @@
     <div class="category-grid">
       <% categories.slice(0, 10).forEach(function(c) { %>
         <a class="category-pill" href="/products?category=<%= c._id %>">
-          <img src="<%= c.image || 'https://placehold.co/120x120?text=' + encodeURIComponent(c.name) %>" alt="<%= c.name %>" onerror="this.onerror=null;this.src='https://placehold.co/120x120?text=Veylo';" />
+          <img src="<%= c.image || 'https://placehold.co/120x120?text=' + encodeURIComponent(c.name) %>" alt="<%= c.name %>" onerror="this.onerror=null;this.src='https://placehold.co/120x120?text=<%= storeNameEnc %>';" />
           <span><%= c.name %></span>
         </a>
       <% }); %>

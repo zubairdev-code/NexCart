@@ -98,7 +98,7 @@ router.post(
       if (settings.signupBonusPoints) await addPoints(user._id, settings.signupBonusPoints, 'Sign-up bonus');
 
       req.session.userId = user._id;
-      req.flash('success', `Welcome to Veylo, ${user.name.split(' ')[0]}!${settings.signupBonusPoints ? ` You earned ${settings.signupBonusPoints} loyalty points.` : ''}`);
+      req.flash('success', `Welcome to ${settings.storeName || res.locals.storeName}, ${user.name.split(' ')[0]}!${settings.signupBonusPoints ? ` You earned ${settings.signupBonusPoints} loyalty points.` : ''}`);
       res.redirect('/');
     } catch (err) {
       console.error(err);
